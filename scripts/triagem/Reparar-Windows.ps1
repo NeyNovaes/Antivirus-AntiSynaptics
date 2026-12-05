@@ -24,6 +24,27 @@ function Etapa([string]$t) { Write-Host ''; Write-Host "=== $t ===" -ForegroundC
 
 Write-Host "Windows: $((Get-CimInstance Win32_OperatingSystem).Caption) build $((Get-CimInstance Win32_OperatingSystem).BuildNumber)"
 
+# Reinicio pendente: o SFC/DISM nao rodam ate o Windows concluir a operacao pendente
+$pendente = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or
+            (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+if ($pendente) {
+    Write-Host ''
+    Write-Host 'HA UM REINICIO PENDENTE do Windows. O SFC e o DISM nao funcionam ate ele ser concluido.' -ForegroundColor Yellow
+    Write-Host 'REINICIE o computador e rode este reparo de novo.' -ForegroundColor Yellow
+    Stop-Transcript | Out-Null
+    Write-Host "Log: $log" -ForegroundColor Green
+    exit 2
+}
+
+# Servicos necessarios ao DISM (as vezes desativados junto com o Defender/atualizacoes)
+foreach ($s in 'wuauserv', 'BITS', 'TrustedInstaller', 'cryptsvc') {
+    $sv = Get-CimInstance Win32_Service -Filter "Name='$s'" -ErrorAction SilentlyContinue
+    if ($sv -and $sv.StartMode -eq 'Disabled') {
+        Set-Service -Name $s -StartupType Manual
+        Write-Host "Servico $s estava DESATIVADO: reativado (inicio manual) para o DISM funcionar." -ForegroundColor Yellow
+    }
+}
+
 Etapa '1/4 SFC (verificacao dos arquivos do sistema)'
 & "$env:windir\System32\sfc.exe" /scannow
 $sfc1 = $LASTEXITCODE
@@ -32,7 +53,16 @@ Etapa '2/4 DISM (reparo da copia local do Windows)'
 $online = Test-Connection -ComputerName 'www.microsoft.com' -Count 1 -Quiet -ErrorAction SilentlyContinue
 & "$env:windir\System32\Dism.exe" /Online /Cleanup-Image /ScanHealth
 if ($FonteWindows) {
-    $fonte = if ($FonteWindows -match '\.wim$') { "wim:$($FonteWindows):1" } elseif ($FonteWindows -match '\.esd$') { "esd:$($FonteWindows):1" } else { $FonteWindows }
+    # A ISO tem varias edicoes (Home, Pro...): usar o indice da MESMA edicao instalada
+    $indice = 1
+    if ($FonteWindows -match '\.(wim|esd)$') {
+        $edicao = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').EditionID
+        foreach ($img in (Get-WindowsImage -ImagePath $FonteWindows -ErrorAction SilentlyContinue)) {
+            $det = Get-WindowsImage -ImagePath $FonteWindows -Index $img.ImageIndex -ErrorAction SilentlyContinue
+            if ($det -and $det.EditionId -eq $edicao) { $indice = $img.ImageIndex; Write-Host "Edicao instalada: $edicao -> indice $indice ($($img.ImageName))"; break }
+        }
+    }
+    $fonte = if ($FonteWindows -match '\.wim$') { "wim:$($FonteWindows):$indice" } elseif ($FonteWindows -match '\.esd$') { "esd:$($FonteWindows):$indice" } else { $FonteWindows }
     Write-Host "Usando a fonte: $fonte"
     & "$env:windir\System32\Dism.exe" /Online /Cleanup-Image /RestoreHealth /Source:$fonte /LimitAccess
 } elseif ($online) {

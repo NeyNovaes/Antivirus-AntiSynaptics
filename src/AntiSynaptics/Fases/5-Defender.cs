@@ -124,7 +124,11 @@ namespace AntiSynaptics
                         HashSet<string> hs;
                         if (origens.TryGetValue(nm, out hs))
                             cands = hs.Where(x => x.IndexOf("\\AntiSynaptics", StringComparison.OrdinalIgnoreCase) < 0 &&
-                                                  x.IndexOf("\\Temp\\", StringComparison.OrdinalIgnoreCase) < 0).ToList();
+                                                  x.IndexOf("\\Temp\\", StringComparison.OrdinalIgnoreCase) < 0 &&
+                                                  // nunca devolver para locais/nomes do proprio virus
+                                                  // (ex.: C:\ProgramData\Synaptics\Synaptics.exe, ._cache_*)
+                                                  !LocalSuspeito(x) && !NomeDeVirus(x) &&
+                                                  Path.GetFileName(x).IndexOf("._cache_", StringComparison.OrdinalIgnoreCase) < 0).ToList();
                         if (!planilha && cands.Count == 1 && !File.Exists(cands[0]))
                         {
                             Directory.CreateDirectory(Path.GetDirectoryName(cands[0]));

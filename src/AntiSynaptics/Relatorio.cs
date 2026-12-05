@@ -32,7 +32,9 @@ namespace AntiSynaptics
 
             Log("------------------------------------------------------------", ConsoleColor.Cyan);
             if (Relatorio.Count == 0)
-                Log("Nenhum sinal de Synaptics, Mofksys ou Neshta encontrado. Computador limpo.", ConsoleColor.Green);
+                Log(Caminhos.Count > 0
+                    ? "Nenhum sinal de Synaptics, Mofksys ou Neshta nos itens verificados (so a pasta/arquivo escolhido, nao o PC inteiro)."
+                    : "Nenhum sinal de Synaptics, Mofksys ou Neshta encontrado. Computador limpo destes virus.", ConsoleColor.Green);
             else
             {
                 foreach (var g in Relatorio.GroupBy(x => x.Fase + " / " + x.Status))
@@ -43,6 +45,9 @@ namespace AntiSynaptics
                     Log("Alguns arquivos so serao corrigidos no proximo reinicio. REINICIE e rode a verificacao de novo.", ConsoleColor.Yellow);
                 else
                     Log("Limpeza concluida. Recomendado: rodar a verificacao [1] mais uma vez.", ConsoleColor.Green);
+                if (Limpar && Relatorio.Any(x => x.Status == "RESTAURADO"))
+                    Log("Obs.: RESTAURADO = o virus conhecido foi removido. Isso NAO certifica que o programa em si (crack, keygen, " +
+                        "instalador sem assinatura) seja confiavel; prefira versoes oficiais.", ConsoleColor.DarkYellow);
             }
             Log("Relatorio: " + csv, ConsoleColor.Cyan);
             if (Limpar) Log("Copias dos infectados (inertes, .vir): " + PastaQuarentena, ConsoleColor.Cyan);

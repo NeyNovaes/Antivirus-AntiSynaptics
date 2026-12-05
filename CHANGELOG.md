@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 3.3.0 — 2026-12-05
+
+### Corrigido
+
+- **A opção [3] devolvia o `Synaptics.exe` para `C:\ProgramData\Synaptics`.** A recuperação da quarentena do Defender colocava de volta, no caminho original, um arquivo detectado nessa pasta, e a cada execução ele era removido e devolvido de novo. Agora nada é devolvido para locais ou nomes do vírus (`ProgramData\Synaptics`, `Windows\Resources`, `._cache_*`, `Synaptics.exe`); o arquivo fica só em `Recuperados`. Encontrado numa análise independente feita com o GitHub Copilot.
+- **Zips grandes:** itens que não são executáveis, planilhas nem zip (ex.: calibrações `.bin` de vários GB) são copiados direto, sem carregar tudo na memória.
+
+### Alterado
+
+- **Opção [4]:** teclar ENTER sem digitar nada abre a janela "Procurar pasta" do Windows. Arrastar uma pasta para dentro da janela do console não funciona, porque o Windows bloqueia arrastar e soltar do Explorador para programas elevados (UIPI). Arrastar sobre o ícone do `.exe` continua funcionando.
+- No modo pasta, a mensagem final não diz mais "Computador limpo", porque só a pasta escolhida foi verificada.
+- **Script de reparo:** para logo se houver reinício pendente do Windows (antes, o SFC e o DISM rodavam à toa), reativa os serviços do Windows Update se estiverem desativados e, com uma ISO, escolhe o índice da mesma edição instalada.
+- O resumo final avisa que "RESTAURADO" significa vírus removido, não que o programa (crack, keygen, instalador sem assinatura) seja confiável.
+
 ## 3.2.0 — 2026-12-05
 
 ### Adicionado

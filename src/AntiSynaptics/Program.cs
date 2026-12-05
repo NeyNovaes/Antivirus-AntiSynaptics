@@ -16,7 +16,7 @@ namespace AntiSynaptics
 {
     partial class Program
     {
-        const string Versao = "3.2";
+        const string Versao = "3.3";
         static bool Limpar, RecuperarDefender, IncluirRede, SemPausa;
         static List<string> Caminhos = new List<string>();
         static string Base = Path.Combine(Environment.GetEnvironmentVariable("SystemDrive") + "\\", "AntiSynaptics");
@@ -91,7 +91,7 @@ namespace AntiSynaptics
                 Console.WriteLine("  [1] Verificar o PC inteiro (nao altera nada)");
                 Console.WriteLine("  [2] Verificar e LIMPAR o PC inteiro (recupera os programas e planilhas originais)");
                 Console.WriteLine("  [3] Verificar, LIMPAR e recuperar arquivos da quarentena do Windows Defender");
-                Console.WriteLine("  [4] Verificar/limpar SOMENTE uma pasta (arraste a pasta para esta janela)");
+                Console.WriteLine("  [4] Verificar/limpar SOMENTE uma pasta ou arquivo");
                 Console.WriteLine("  [0] Sair");
                 Console.Write("\n  Escolha: ");
                 string op = (Console.ReadLine() ?? "").Trim();
@@ -160,14 +160,40 @@ namespace AntiSynaptics
         // Pede uma pasta (o usuario pode arrastar a pasta para a janela: o caminho e colado).
         static string PedirPasta()
         {
+            // Arrastar para dentro da janela NAO funciona: ela roda como administrador e o Windows
+            // bloqueia arrastar e soltar do Explorador (nao elevado) para programas elevados (UIPI).
             while (true)
             {
-                Console.Write("\n  Arraste a pasta (ou arquivo) para esta janela e tecle ENTER (ENTER vazio = sair): ");
+                Console.WriteLine("\n  Cole o caminho da pasta ou arquivo e tecle ENTER,");
+                Console.Write("  ou tecle ENTER sem digitar nada para escolher a pasta numa janela: ");
                 string p = (Console.ReadLine() ?? "").Trim().Trim('"').Trim();
-                if (p.Length == 0) return null;
+                if (p.Length == 0)
+                {
+                    p = EscolherPastaNaJanela();
+                    if (p == null) return null;
+                }
                 if (Directory.Exists(p) || File.Exists(p)) return Path.GetFullPath(p);
                 Cor(ConsoleColor.Red, "  Nao encontrado: " + p);
             }
+        }
+
+        // Janela "Procurar pasta" do Windows (precisa de uma thread STA).
+        static string EscolherPastaNaJanela()
+        {
+            string escolhida = null;
+            System.Threading.Thread t = new System.Threading.Thread(() =>
+            {
+                using (System.Windows.Forms.FolderBrowserDialog d = new System.Windows.Forms.FolderBrowserDialog())
+                {
+                    d.Description = "AntiSynaptics - escolha a pasta para verificar/limpar";
+                    d.ShowNewFolderButton = false;
+                    if (d.ShowDialog() == System.Windows.Forms.DialogResult.OK) escolhida = d.SelectedPath;
+                }
+            });
+            t.SetApartmentState(System.Threading.ApartmentState.STA);
+            t.Start();
+            t.Join();
+            return escolhida;
         }
 
         static void Pausa()

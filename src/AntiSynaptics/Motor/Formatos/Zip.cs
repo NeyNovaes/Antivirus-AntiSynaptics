@@ -128,6 +128,17 @@ namespace AntiSynaptics
                     string ext = ExtDe(e.FullName);
                     string nome = e.FullName;
                     string rotulo = prefixo + e.FullName;
+                    if (!ExtRelevanteZip(ext))
+                    {
+                        // Itens que nao sao executaveis/planilhas/zip: copia direta, sem carregar
+                        // tudo na memoria (calibracoes .bin podem ter varios GB).
+                        ZipArchiveEntry c = zo.CreateEntry(nome, CompressionLevel.Optimal);
+                        c.LastWriteTime = e.LastWriteTime;
+                        using (Stream s = e.Open())
+                        using (Stream dst = c.Open()) s.CopyTo(dst);
+                        continue;
+                    }
+                    if (e.Length > MaxEntradaZip) throw new InvalidOperationException(rotulo + ": item grande demais para refazer com seguranca");
                     byte[] d = LerEntrada(e); // excecao = zip nao pode ser refeito com seguranca
                     if (ExtExe(ext))
                     {

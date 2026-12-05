@@ -18,7 +18,7 @@ COMO USAR (2 cliques)
        [1] Verificar          - so mostra o que esta infectado, nao altera nada
        [2] Verificar e LIMPAR - recupera os programas e planilhas originais
        [3] LIMPAR + recuperar o que o Windows Defender ja colocou em quarentena
-       [4] Somente uma pasta - arraste a pasta (ou arquivo) para a janela
+       [4] Somente uma pasta - cole o caminho ou tecle ENTER e escolha a pasta
      Atalho: arraste uma pasta ou arquivo SOBRE o icone do AntiSynaptics.exe
      para verificar/limpar somente ela.
   3. Depois de limpar, rode [1] de novo. Se pedir, reinicie e rode de novo.
