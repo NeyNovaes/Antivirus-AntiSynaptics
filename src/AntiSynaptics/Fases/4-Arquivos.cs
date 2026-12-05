@@ -44,9 +44,10 @@ namespace AntiSynaptics
             int total = 0, achados = 0;
             foreach (string raiz in raizes)
             {
-                if (!Directory.Exists(raiz)) { Log("  Caminho nao encontrado: " + raiz, ConsoleColor.DarkYellow); continue; }
+                bool ehArquivo = File.Exists(raiz);
+                if (!ehArquivo && !Directory.Exists(raiz)) { Log("  Caminho nao encontrado: " + raiz, ConsoleColor.DarkYellow); continue; }
                 Log("4/5 Listando executaveis e planilhas em " + raiz + " ...", ConsoleColor.Cyan);
-                List<string> lista = Motor.ListarArquivos(raiz, ignorar, exts);
+                List<string> lista = ehArquivo ? new List<string> { raiz } : Motor.ListarArquivos(raiz, ignorar, exts);
                 Log("    " + lista.Count + " arquivos. Analisando...");
                 List<string> caches = new List<string>();
                 int i = 0;
@@ -102,7 +103,7 @@ namespace AntiSynaptics
                 }
                 LimparLinha();
                 TratarCaches(caches);
-                TratarAutorun(raiz);
+                if (!ehArquivo) TratarAutorun(raiz);
             }
             Log("    Total: " + total + " arquivos analisados, " + achados + " infectados/arquivos de virus.");
         }

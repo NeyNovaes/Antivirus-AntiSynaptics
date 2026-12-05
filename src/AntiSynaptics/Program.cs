@@ -16,7 +16,7 @@ namespace AntiSynaptics
 {
     partial class Program
     {
-        const string Versao = "3.1";
+        const string Versao = "3.2";
         static bool Limpar, RecuperarDefender, IncluirRede, SemPausa;
         static List<string> Caminhos = new List<string>();
         static string Base = Path.Combine(Environment.GetEnvironmentVariable("SystemDrive") + "\\", "AntiSynaptics");
@@ -59,6 +59,8 @@ namespace AntiSynaptics
                 else if (a == "caminho" && i + 1 < args.Length) { Caminhos.Add(args[++i]); }
                 else if (a == "saida" && i + 1 < args.Length) { Base = args[++i]; }
                 else if (a == "?" || a == "h" || a == "ajuda") { MostrarAjuda(); return 0; }
+                // Pasta ou arquivo arrastado sobre o icone do AntiSynaptics.exe
+                else if (Directory.Exists(args[i]) || File.Exists(args[i])) { Caminhos.Add(Path.GetFullPath(args[i])); }
             }
             if (RecuperarDefender) { Limpar = true; modoEscolhido = true; }
 
@@ -83,19 +85,39 @@ namespace AntiSynaptics
                 }
             }
 
-            if (!modoEscolhido)
+            if (!modoEscolhido && Caminhos.Count == 0)
             {
                 Console.WriteLine();
-                Console.WriteLine("  [1] Verificar (nao altera nada)");
-                Console.WriteLine("  [2] Verificar e LIMPAR (recupera os programas e planilhas originais)");
+                Console.WriteLine("  [1] Verificar o PC inteiro (nao altera nada)");
+                Console.WriteLine("  [2] Verificar e LIMPAR o PC inteiro (recupera os programas e planilhas originais)");
                 Console.WriteLine("  [3] Verificar, LIMPAR e recuperar arquivos da quarentena do Windows Defender");
+                Console.WriteLine("  [4] Verificar/limpar SOMENTE uma pasta (arraste a pasta para esta janela)");
                 Console.WriteLine("  [0] Sair");
                 Console.Write("\n  Escolha: ");
                 string op = (Console.ReadLine() ?? "").Trim();
                 if (op == "1") { }
                 else if (op == "2") Limpar = true;
                 else if (op == "3") { Limpar = true; RecuperarDefender = true; }
+                else if (op == "4")
+                {
+                    string p = PedirPasta();
+                    if (p == null) return 0;
+                    Caminhos.Add(p);
+                }
                 else return 0;
+            }
+            // Modo pasta (arrastada no icone ou escolhida na opcao 4): perguntar se verifica ou limpa
+            if (Caminhos.Count > 0 && !modoEscolhido)
+            {
+                Console.WriteLine();
+                foreach (string c in Caminhos) Cor(ConsoleColor.Cyan, "  Somente: " + c);
+                Console.WriteLine("  [1] Verificar (nao altera nada)");
+                Console.WriteLine("  [2] Verificar e LIMPAR (recupera os programas e planilhas originais)");
+                Console.WriteLine("  [0] Sair");
+                Console.Write("\n  Escolha: ");
+                string op = (Console.ReadLine() ?? "").Trim();
+                if (op == "2") Limpar = true;
+                else if (op != "1") return 0;
             }
 
             try { Executar(); }
@@ -117,6 +139,14 @@ namespace AntiSynaptics
                 (Limpar ? "LIMPEZA" : "SOMENTE VERIFICACAO (nada sera alterado)"), ConsoleColor.Cyan);
             try { Log("SHA-256 do AntiSynaptics.exe usado: " + Motor.Sha256(Assembly.GetExecutingAssembly().Location)); } catch { }
 
+            if (Caminhos.Count > 0)
+            {
+                // Somente as pastas/arquivos escolhidos: sem as etapas do PC inteiro
+                Log("Modo pasta: somente " + string.Join(" | ", Caminhos.ToArray()), ConsoleColor.Cyan);
+                FaseArquivos();
+                Finalizar();
+                return;
+            }
             FaseProcessos();
             HashSet<string> componentes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             FasePersistencia(componentes);
@@ -125,6 +155,19 @@ namespace AntiSynaptics
             if (RecuperarDefender) FaseDefender();
             else Log("5/5 Recuperacao da quarentena do Defender: nao solicitada.", ConsoleColor.Cyan);
             Finalizar();
+        }
+
+        // Pede uma pasta (o usuario pode arrastar a pasta para a janela: o caminho e colado).
+        static string PedirPasta()
+        {
+            while (true)
+            {
+                Console.Write("\n  Arraste a pasta (ou arquivo) para esta janela e tecle ENTER (ENTER vazio = sair): ");
+                string p = (Console.ReadLine() ?? "").Trim().Trim('"').Trim();
+                if (p.Length == 0) return null;
+                if (Directory.Exists(p) || File.Exists(p)) return Path.GetFullPath(p);
+                Cor(ConsoleColor.Red, "  Nao encontrado: " + p);
+            }
         }
 
         static void Pausa()

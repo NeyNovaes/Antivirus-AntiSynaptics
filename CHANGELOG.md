@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 3.2.0 — 2026-12-05
+
+### Adicionado
+
+- **Verificar ou limpar somente uma pasta (ou arquivo):**
+  - arraste a pasta ou o arquivo sobre o ícone do `AntiSynaptics.exe`; ou
+  - use a nova opção **[4]** do menu e arraste a pasta para dentro da janela.
+
+  Nesse modo, só a pasta escolhida é verificada; as etapas do PC inteiro (processos, inicialização automática e arquivos do sistema) não rodam.
+
 ## 3.1.0 — 2026-12-05
 
 ### Corrigido

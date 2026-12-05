@@ -34,6 +34,9 @@ Os dois vírus se escondem dentro de executáveis legítimos. O programa origina
    | **[1] Verificar** | Só mostra o que está infectado. Não altera nada. |
    | **[2] Verificar e limpar** | Recupera os programas, planilhas e zips originais. |
    | **[3] Limpar e recuperar do Defender** | Também desinfeta e devolve arquivos que o Windows Defender já colocou em quarentena. |
+   | **[4] Somente uma pasta** | Verifica ou limpa só a pasta (ou arquivo) que você arrastar para a janela. |
+
+   Atalho: arrastar uma pasta ou arquivo **sobre o ícone** do `AntiSynaptics.exe` abre direto no modo de pasta.
 
 5. Rode **[1]** de novo para confirmar. Se a ferramenta pedir, reinicie e rode de novo.
 6. **Troque as senhas** usadas no computador: o Synaptics captura o que é digitado.
