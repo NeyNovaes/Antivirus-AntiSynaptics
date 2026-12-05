@@ -1,0 +1,25 @@
+# Saidas de compilacao
+dist/
+build/
+bin/
+obj/
+*.exe
+*.pdb
+
+# NUNCA versionar amostras de virus (so o README da pasta)
+amostras/*
+!amostras/README.md
+
+# Arquivos gerados pela ferramenta
+*.vir
+*.antisynaptics.tmp
+Relatorios/
+Quarentena/
+
+# Editor / sistema
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+desktop.ini

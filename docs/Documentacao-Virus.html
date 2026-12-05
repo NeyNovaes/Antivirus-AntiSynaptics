@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vírus Synaptics e Mofksys — o que fazem e como se proteger</title>
+<style>
+  :root { --tx:#1d2330; --mut:#5b6475; --bd:#dfe3ea; --bg:#f7f8fa; --red:#b42318; --redbg:#fef3f2; --amb:#9a5b00; --ambbg:#fffaeb; --grn:#067647; --grnbg:#ecfdf3; --acc:#1f4fd1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 "Segoe UI", system-ui, sans-serif; color:var(--tx); background:#fff; }
+  main { max-width:920px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:30px; line-height:1.25; margin:0 0 8px; }
+  h2 { font-size:22px; margin:48px 0 12px; padding-top:8px; border-top:1px solid var(--bd); }
+  h3 { font-size:18px; margin:28px 0 8px; }
+  p, li { max-width:72ch; }
+  .sub { color:var(--mut); margin:0 0 24px; }
+  .box { border:1px solid var(--bd); border-left:4px solid var(--acc); background:var(--bg); padding:14px 18px; border-radius:6px; margin:16px 0; }
+  .box.red { border-left-color:var(--red); background:var(--redbg); }
+  .box.amb { border-left-color:var(--amb); background:var(--ambbg); }
+  .box.grn { border-left-color:var(--grn); background:var(--grnbg); }
+  .box p { margin:6px 0; }
+  table { border-collapse:collapse; width:100%; margin:12px 0 20px; font-size:15px; }
+  th, td { border:1px solid var(--bd); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--bg); font-weight:600; }
+  code { font:14px Consolas, monospace; background:var(--bg); border:1px solid var(--bd); padding:1px 5px; border-radius:4px; word-break:break-all; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .card { border:1px solid var(--bd); border-radius:8px; padding:16px 18px; }
+  .card h3 { margin-top:0; }
+  .tag { display:inline-block; font-size:13px; font-weight:600; padding:2px 8px; border-radius:99px; background:var(--redbg); color:var(--red); }
+  nav ol { margin:8px 0 0; padding-left:20px; }
+  nav a { color:var(--acc); text-decoration:none; }
+  .nota { font-size:14px; color:var(--mut); }
+  @media (max-width:700px) { .grid { grid-template-columns:1fr; } }
+  @media print { h2 { break-before:auto; } .box, .card, table { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Vírus Synaptics e Mofksys: o que fazem e como se proteger</h1>
+<p class="sub">Documento interno · dezembro de 2026 · baseado na análise de duas amostras reais encontradas em computadores da empresa (um <code>AnyDesk.exe</code> infectado por cada vírus).</p>
+
+<div class="box red">
+  <p><strong>Resumo:</strong> os dois vírus se escondem <strong>dentro dos programas</strong> (<code>.exe</code>) que usamos no dia a dia. O programa continua abrindo normalmente, então ninguém percebe. Cada vez que um programa infectado é aberto, o vírus contamina outros programas, pendrives e pastas compartilhadas.</p>
+  <p>O <strong>Synaptics</strong> é o mais grave: além de se espalhar, ele <strong>registra o que é digitado</strong>, pode <strong>enviar dados por e-mail</strong> para os criadores, <strong>baixa outros programas</strong> da internet e contamina <strong>planilhas do Excel</strong>.</p>
+</div>
+
+<nav>
+  <strong>Conteúdo</strong>
+  <ol>
+    <li><a href="#reconhecer">Como reconhecer um arquivo infectado</a></li>
+    <li><a href="#danos">Que danos podem causar</a></li>
+    <li><a href="#synaptics">Synaptics: como funciona</a></li>
+    <li><a href="#mofksys">Mofksys: como funciona</a></li>
+    <li><a href="#fazer">O que fazer se encontrar</a></li>
+    <li><a href="#prevencao">Como evitar</a></li>
+    <li><a href="#tecnico">Anexo técnico (para a equipe de TI)</a></li>
+  </ol>
+</nav>
+
+<h2 id="reconhecer">1. Como reconhecer um arquivo infectado</h2>
+<div class="grid">
+  <div class="card">
+    <h3>Synaptics <span class="tag">mais perigoso</span></h3>
+    <ul>
+      <li>O programa mantém o <strong>ícone original</strong> e o nome do fabricante: o vírus copia o ícone e os dados de versão.</li>
+      <li>Aparece um arquivo <strong>oculto</strong> <code>._cache_NomeDoPrograma.exe</code> ao lado do programa.</li>
+      <li>Existe a pasta <code>C:\ProgramData\Synaptics</code> com um <code>Synaptics.exe</code>. O touchpad Synaptics verdadeiro <em>não</em> usa essa pasta.</li>
+      <li>No Gerenciador de Tarefas aparece o processo <strong>Synaptics.exe</strong>, inclusive em computadores <em>sem touchpad</em>.</li>
+      <li>Planilhas <code>.xlsx</code> viram <code>.xlsm</code> e pedem para <strong>“Habilitar conteúdo”</strong> (macros).</li>
+      <li>Pendrives ganham um arquivo <code>autorun.inf</code>.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Mofksys</h3>
+    <ul>
+      <li>O programa perde o ícone e fica com um <strong>ícone genérico de instalador</strong> (azul e verde, com uma seta).</li>
+      <li>Em <em>Propriedades → Detalhes</em>, aparece <strong>“Nome do produto: Project1”</strong> e <strong>“Nome do arquivo original: TJprojMain.exe”</strong>.</li>
+      <li>A aba <em>Assinaturas Digitais</em> some, mesmo em programas de empresas conhecidas.</li>
+      <li>O Windows Defender pode chamá-lo de <code>Worm:Win32/Mofksys</code>.</li>
+    </ul>
+  </div>
+</div>
+<div class="box amb"><p><strong>Atenção:</strong> um arquivo pode estar infectado pelos <strong>dois vírus ao mesmo tempo</strong>, um por cima do outro. A ferramenta AntiSynaptics remove todas as camadas.</p></div>
+
+<h2 id="danos">2. Que danos podem causar</h2>
+<table>
+  <tr><th>Risco</th><th>Synaptics</th><th>Mofksys</th><th>O que significa para a empresa</th></tr>
+  <tr><td><strong>Espalhar-se para outros computadores</strong></td><td>Sim: programas, pendrives (<code>autorun.inf</code>), planilhas do Excel</td><td>Sim: programas em pastas locais, pendrives e rede</td><td>Um único PC infectado contamina a rede. Um instalador infectado enviado a um <strong>cliente</strong> contamina o cliente.</td></tr>
+  <tr><td><strong>Capturar o que é digitado</strong> (senhas, conversas, dados de clientes)</td><td><strong>Sim</strong>: traz um módulo de captura de teclado (<code>KBHKS</code>)</td><td>Não identificado na amostra</td><td>Senhas de e-mail, banco, sistemas e redes sociais podem ter sido roubadas.</td></tr>
+  <tr><td><strong>Enviar dados para fora</strong></td><td><strong>Sim</strong>: envia e-mails pelo Gmail (“Auto Mail Sender”)</td><td>Não identificado</td><td>Vazamento de informações. Risco à LGPD se houver dados pessoais de clientes.</td></tr>
+  <tr><td><strong>Baixar e executar outros programas</strong></td><td><strong>Sim</strong>: baixa atualizações e arquivos do Google Drive, Dropbox e sites próprios</td><td>Provável: tem comandos de “Update” e “Download”</td><td>O PC pode receber <strong>qualquer outro vírus</strong> depois, inclusive <strong>ransomware</strong>, que sequestra os arquivos.</td></tr>
+  <tr><td><strong>Enfraquecer a segurança do Office</strong></td><td><strong>Sim</strong>: altera o Excel/Word para <strong>liberar todas as macros sem aviso</strong></td><td>Não</td><td>Qualquer planilha maliciosa recebida depois roda sem perguntar.</td></tr>
+  <tr><td><strong>Iniciar sozinho com o Windows</strong></td><td>Sim: entrada “Synaptics Pointing Device Driver”</td><td>Sim: entradas de inicialização e tarefas</td><td>O vírus volta mesmo depois de fechar os programas.</td></tr>
+  <tr><td><strong>Danificar programas</strong></td><td>Os programas ficam maiores, sem assinatura digital, e podem falhar em atualizações</td><td>Igual</td><td>Atualizações automáticas e licenças podem falhar. O antivírus pode apagar o programa inteiro.</td></tr>
+</table>
+<div class="box red">
+  <p><strong>Se o Synaptics esteve num computador:</strong> considere que <strong>tudo o que foi digitado nele pode ter sido capturado</strong>. Depois da limpeza, <strong>troque as senhas</strong> usadas naquele computador, de preferência a partir de outro computador limpo: e-mail, bancos, sistemas da empresa, redes sociais.</p>
+</div>
+
+<h2 id="synaptics">3. Synaptics: como funciona</h2>
+<p>O nome imita o driver legítimo do touchpad Synaptics, presente em muitos notebooks, para não levantar suspeita. É um programa escrito em Delphi, também conhecido como <em>XRed</em>.</p>
+<ol>
+  <li><strong>Infecção do programa:</strong> o vírus cria uma cópia de si mesmo e guarda o programa original <strong>inteiro dentro dela</strong>, como um “anexo” interno chamado <code>EXERESX</code>. Ele também copia o ícone e os dados do fabricante. O arquivo infectado substitui o original.</li>
+  <li><strong>Quando alguém abre o programa:</strong> o vírus extrai o original para um arquivo oculto <code>._cache_Programa.exe</code> e o executa. O usuário vê o programa funcionando normalmente.</li>
+  <li><strong>Instalação no computador:</strong> ele se copia para <code>C:\ProgramData\Synaptics\Synaptics.exe</code> e se registra para iniciar com o Windows com o nome <em>Synaptics Pointing Device Driver</em>.</li>
+  <li><strong>Em segundo plano:</strong> infecta outros <code>.exe</code>, infecta planilhas do Excel, cria <code>autorun.inf</code> em pendrives, registra o teclado, envia e-mails e baixa atualizações.</li>
+  <li><strong>Planilhas:</strong> o vírus insere uma <strong>macro</strong> na planilha, que passa a ser <code>.xlsm</code>. Quando alguém abre a planilha e habilita o conteúdo, a macro <strong>baixa o vírus da internet</strong> e infecta aquele computador. Assim ele passa para quem recebe a planilha por e-mail.</li>
+</ol>
+
+<h2 id="mofksys">4. Mofksys: como funciona</h2>
+<p>Programa escrito em Visual Basic 6. A Microsoft o classifica como <em>worm</em>: um vírus que se espalha sozinho.</p>
+<ol>
+  <li><strong>Infecção do programa:</strong> o vírus coloca um pequeno programa seu <strong>na frente</strong> do programa original, como uma capa. O original continua intacto logo atrás. No final do arquivo, o vírus anota o tamanho do original.</li>
+  <li><strong>Quando alguém abre o programa:</strong> a “capa” roda primeiro, separa o original, executa-o e continua ativa procurando outros programas para infectar.</li>
+  <li><strong>Outras capacidades encontradas na amostra:</strong> pede privilégios elevados de depuração (<code>SeDebugPrivilege</code>), mexe no registro do Windows, acessa a internet e tem estruturas de comando remoto (<code>&lt;Update&gt;</code>, <code>&lt;xCommand&gt;</code>, <code>&lt;Download&gt;</code>).</li>
+</ol>
+<p class="nota">Publicações de segurança sobre essa família descrevem cópias do vírus em <code>C:\Windows\Resources</code> (por exemplo <code>icsys.icn.exe</code>, <code>explorer.exe</code>, <code>spoolsv.exe</code>, <code>svchost.exe</code>). Os nomes imitam arquivos do Windows, mas não ficam na pasta original deles. A ferramenta verifica esses locais.</p>
+
+<h2 id="fazer">5. O que fazer se encontrar</h2>
+<div class="box grn">
+  <ol>
+    <li><strong>Não abra mais</strong> programas desse computador e <strong>não copie</strong> arquivos dele para outros computadores ou pendrives.</li>
+    <li><strong>Avise a TI.</strong></li>
+    <li>A TI roda o <strong>AntiSynaptics</strong>, a partir de um pendrive protegido contra gravação:
+      <ul>
+        <li>opção <strong>[1] Verificar</strong> para ver a extensão do problema;</li>
+        <li>opção <strong>[2] Limpar</strong>, que remove o vírus e devolve os programas e planilhas originais;</li>
+        <li>novamente a opção <strong>[1]</strong> para confirmar.</li>
+      </ul>
+    </li>
+    <li>Verifique <strong>todos os outros computadores da rede e todos os pendrives</strong>. Basta um sobrar para tudo voltar.</li>
+    <li><strong>Troque as senhas</strong> usadas no computador infectado (veja o item 2).</li>
+    <li>Se instaladores foram enviados a clientes ou parceiros a partir desse computador, avise-os.</li>
+  </ol>
+</div>
+
+<h2 id="prevencao">6. Como evitar</h2>
+<ul>
+  <li>Baixe programas <strong>somente do site oficial do fabricante</strong>. Não reaproveite instaladores copiados de outro PC ou pendrive.</li>
+  <li>Antes de executar um programa, veja em <em>Propriedades → Assinaturas Digitais</em> se ele é assinado pelo fabricante. Programas de empresas conhecidas sem assinatura são suspeitos.</li>
+  <li><strong>Nunca clique em “Habilitar conteúdo”</strong> em planilhas recebidas, a menos que você saiba exatamente por que ela tem macros.</li>
+  <li>Mantenha o <strong>Windows Defender ativo e atualizado</strong>. Ele já reconhece os dois vírus.</li>
+  <li>Desative a execução automática de pendrives e verifique-os antes de usar.</li>
+  <li>Use contas de usuário <strong>sem privilégio de administrador</strong> no dia a dia.</li>
+</ul>
+
+<h2 id="tecnico">7. Anexo técnico (para a equipe de TI)</h2>
+
+<h3>Amostras analisadas</h3>
+<table>
+  <tr><th>Arquivo</th><th>Família</th><th>SHA-256</th></tr>
+  <tr><td><code>AnyDesk.exe</code> (AnyDesk.zip)</td><td>Mofksys (stub VB6 “TJprojMain”)</td><td><code>fd675d92814acc5c7baf9399a23b1768987e5e2f835a7b6d283d8e8d9d78c459</code></td></tr>
+  <tr><td><code>AnyDesk.exe</code> (AnyDesk (2).zip)</td><td>Synaptics / XRed, versão interna 106</td><td><code>0d031fa3f0b9ae991f460b4d45a9600dd378d5cfb16bedb75d73caee978bf7b7</code></td></tr>
+  <tr><td>Original recuperado dos dois</td><td>AnyDesk 9.8.5, assinado pela AnyDesk Software GmbH (assinatura válida)</td><td><code>b25c0cbf0bf56431a3f1df99b7bc3bea4434533a7b4a93a93a51cce6c2955790</code></td></tr>
+  <tr><td>Módulo de captura de teclado (recurso <code>KBHKS</code>)</td><td>Synaptics</td><td><code>b9eae90f8e942cc4586d31dc484f29079651ad64c49f90d99f86932630c66af2</code></td></tr>
+  <tr><td>Macro do Excel (<code>xl/vbaProject.bin</code>)</td><td>Synaptics</td><td><code>6ae9689658e2784b8e82bff9e5a48ea6db073ee57cb621669e83f82d89d4ad34</code></td></tr>
+</table>
+
+<h3>Estrutura da infecção</h3>
+<table>
+  <tr><th></th><th>Synaptics</th><th>Mofksys</th></tr>
+  <tr><td>Onde está o original</td><td>Recurso RCDATA <code>EXERESX</code> (sem criptografia)</td><td>Logo depois do stub VB6 e de um bloco de configuração criptografado</td></tr>
+  <tr><td>Como identificar</td><td>Recursos RCDATA <code>EXERESX</code> + <code>EXEVSNX</code> / <code>XLSM</code> / <code>KBHKS</code>; <code>DESCRIPTION</code> = “Synaptics Pointing Device Driver”</td><td>Importa <code>MSVBVM60.DLL</code> e tem <code>TJprojMain</code> nas informações de versão</td></tr>
+  <tr><td>Tamanho do original</td><td>Tamanho do recurso <code>EXERESX</code></td><td>Trailer de 25 bytes: <code>uint32</code> com o tamanho + marcador</td></tr>
+</table>
+
+<h3>Indicadores de comprometimento — Synaptics</h3>
+<ul>
+  <li>Arquivos: <code>C:\ProgramData\Synaptics\Synaptics.exe</code>, <code>%windir%\System32\Synaptics\Synaptics.exe</code>, <code>._cache_*.exe</code> (ocultos), <code>%TEMP%\~$cache1</code> / <code>~$cache1.exe</code>, <code>autorun.inf</code> na raiz de pendrives, <code>cachex.ini</code>, <code>$000000.tmp</code>.</li>
+  <li>Registro: valor <code>Synaptics Pointing Device Driver</code> em <code>...\CurrentVersion\Run</code>. <code>HKCU\Software\Microsoft\Office\&lt;versão&gt;\Excel\Security\VBAWarnings = 1</code> (e Word).</li>
+  <li>Rede: <code>smtp.gmail.com</code> (envio de e-mails), <code>xred.site50.net</code>, <code>freedns.afraid.org</code>, <code>docs.google.com/uc?id=0BxsMXGfPIZf…</code>, <code>www.dropbox.com/s/…/Synaptics.rar</code>, <code>…/SUpdate.ini</code>, <code>…/SSLLibrary.dll</code>.</li>
+  <li>Contas usadas pelo vírus: <code>xredline1@gmail.com</code>, <code>xredline2@gmail.com</code>, <code>xredline3@gmail.com</code>.</li>
+</ul>
+
+<h3>Indicadores de comprometimento — Mofksys</h3>
+<ul>
+  <li>Arquivos <code>.exe</code> com “Nome do arquivo original” <code>TJprojMain.exe</code> e produto <code>Project1</code>.</li>
+  <li>Executáveis em <code>%windir%\Resources\</code> e <code>%windir%\Resources\Themes\</code>, onde o Windows não tem nenhum executável.</li>
+  <li>Detecção do Windows Defender: <code>Worm:Win32/Mofksys.RND!MTB</code>.</li>
+</ul>
+
+<h3>O que o AntiSynaptics faz</h3>
+<ol>
+  <li><strong>Autoverificação:</strong> recusa-se a rodar se a própria cópia, ou o programa que a abriu, estiver infectado. Também recusa se tiver sido iniciado como <code>._cache_</code>. Mostra o próprio SHA-256 e avisa se a mídia aceita gravação.</li>
+  <li><strong>Processos:</strong> finaliza processos de executáveis infectados e do <code>Synaptics.exe</code>.</li>
+  <li><strong>Persistência:</strong>
+    <ul>
+      <li>remove entradas Run/RunOnce, Winlogon e tarefas agendadas que apontam para os vírus;</li>
+      <li>restaura <code>VBAWarnings</code> para o padrão (2).</li>
+    </ul>
+  </li>
+  <li><strong>Arquivos dos vírus:</strong> move para quarentena a pasta <code>Synaptics</code>, os <code>~$cache1</code> e os executáveis em <code>%windir%\Resources</code>.</li>
+  <li><strong>Varredura</strong> dos discos e pendrives:
+    <ul>
+      <li>recorta o original de cada <code>.exe</code> infectado, camada por camada, e o devolve ao lugar;</li>
+      <li>remove a macro das planilhas e as devolve como <code>.xlsx</code>;</li>
+      <li>refaz os arquivos <code>.zip</code> em memória com os originais regenerados, inclusive zip dentro de zip. O zip nunca é apagado: se não puder ser limpo, é renomeado com o aviso <code>[CUIDADO - CONTEM VIRUS - use o AntiSynaptics]</code>;</li>
+      <li>trata os <code>._cache_</code> e remove <code>autorun.inf</code> maliciosos.</li>
+    </ul>
+  </li>
+  <li><strong>Opcional:</strong> recupera e desinfeta arquivos que o Windows Defender já colocou em quarentena.</li>
+</ol>
+<p>Tudo o que é alterado fica registrado:</p>
+<ul>
+  <li>no relatório <code>C:\AntiSynaptics\Relatorios\</code>;</li>
+  <li>com uma cópia inerte (<code>.vir</code>) de cada arquivo infectado em <code>C:\AntiSynaptics\Quarentena\</code>.</li>
+</ul>
+
+<p class="nota">Este documento descreve o que foi observado nas duas amostras analisadas. Variantes destes vírus podem ter comportamentos adicionais. Itens marcados como “provável” ou atribuídos a publicações de segurança não foram confirmados na amostra.</p>
+
+</main>
+</body>
+</html>

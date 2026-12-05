@@ -1,0 +1,26 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar
+        shell: cmd
+        run: compilar.cmd
+
+      - name: Testes (sem amostras: arquivos limpos do Windows)
+        shell: cmd
+        run: testar.cmd
+
+      - name: Publicar executavel
+        uses: actions/upload-artifact@v4
+        with:
+          name: AntiSynaptics
+          path: dist/

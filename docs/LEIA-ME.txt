@@ -1,0 +1,41 @@
+ANTISYNAPTICS 2.0 - remove os virus Synaptics e Mofksys e recupera os originais
+=================================================================================
+
+O QUE ELE TRATA
+  - Synaptics (XRed): programas infectados, ._cache_*.exe, C:\ProgramData\Synaptics,
+    planilhas do Excel com a macro do virus, autorun.inf em pendrives e a
+    liberacao de macros do Office.
+  - Mofksys (TJprojMain): programas infectados (icone generico, "Project1").
+  - Arquivos infectados pelos dois ao mesmo tempo.
+  - Arquivos .zip: o zip NUNCA e apagado. Ele e refeito com os programas
+    originais regenerados. Se nao for possivel (zip com senha, por exemplo),
+    ele e mantido e renomeado para
+    "<nome> [CUIDADO - CONTEM VIRUS - use o AntiSynaptics].zip".
+
+COMO USAR (2 cliques)
+  1. De dois cliques em AntiSynaptics.exe e aceite o pedido de administrador.
+  2. Escolha no menu:
+       [1] Verificar          - so mostra o que esta infectado, nao altera nada
+       [2] Verificar e LIMPAR - recupera os programas e planilhas originais
+       [3] LIMPAR + recuperar o que o Windows Defender ja colocou em quarentena
+  3. Depois de limpar, rode [1] de novo. Se pedir, reinicie e rode de novo.
+  4. TROQUE AS SENHAS usadas no computador (o Synaptics captura o teclado).
+
+ONDE FICAM OS RESULTADOS (no computador atendido)
+  C:\AntiSynaptics\Relatorios\<PC>_<data>\relatorio.csv e log.txt
+  C:\AntiSynaptics\Quarentena\<data>\  copias dos arquivos infectados (.vir, inertes)
+
+PROTECAO DA FERRAMENTA
+  - Guarde-a em PENDRIVE COM TRAVA FISICA DE GRAVACAO ou CD/DVD.
+    So isso a torna imune: nenhum virus grava em midia travada.
+  - Ao abrir, ela confere a si mesma e se recusa a rodar se tiver sido
+    adulterada. Confira o SHA-256 mostrado na tela com SHA256.txt.
+  - Ela apenas LE os arquivos analisados e nunca executa nenhum deles.
+
+IMPORTANTE
+  Limpe TODOS os computadores da rede e todos os pendrives.
+  Um unico computador infectado reinfecta os outros.
+  Detalhes sobre os virus e os danos: Documentacao-Virus.html
+
+Linha de comando (opcional):
+  AntiSynaptics.exe /verificar | /limpar [/defender] [/rede] [/caminho X] [/sem-pausa]

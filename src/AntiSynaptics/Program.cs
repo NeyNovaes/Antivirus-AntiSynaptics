@@ -1,0 +1,157 @@
+// AntiSynaptics - ponto de entrada, argumentos, menu e fluxo principal
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Diagnostics;
+using System.Collections.Generic;
+using System.Management;
+using System.Reflection;
+using System.Security.Principal;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+using Microsoft.Win32;
+
+namespace AntiSynaptics
+{
+    partial class Program
+    {
+        const string Versao = "2.0";
+        static bool Limpar, RecuperarDefender, IncluirRede, SemPausa;
+        static List<string> Caminhos = new List<string>();
+        static string Base = Path.Combine(Environment.GetEnvironmentVariable("SystemDrive") + "\\", "AntiSynaptics");
+        static string PastaRelatorio, PastaQuarentena, LogArq, Carimbo;
+        static string Windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        static string ProgramData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        static List<ItemRelatorio> Relatorio = new List<ItemRelatorio>();
+        static Dictionary<string, string> CacheClass = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> ExtExe = new HashSet<string> { ".exe", ".scr" };
+        static readonly HashSet<string> ExtPlanilha = new HashSet<string> { ".xlsm", ".xlsx", ".xltm" };
+        static readonly string[] NomesAmeacasDefender = { "Mofksys", "Synaptics", "XRed", "Zegost", "Delf" };
+
+        // Pastas onde o Synaptics se instala (tudo dentro delas e do virus).
+        static string[] PastasSynaptics
+        {
+            get
+            {
+                return new[] {
+                    Path.Combine(ProgramData, "Synaptics"),
+                    Path.Combine(Windir, "System32", "Synaptics"),
+                    Path.Combine(Windir, "SysWOW64", "Synaptics")
+                };
+            }
+        }
+
+        static int Main(string[] args)
+        {
+            try { Console.OutputEncoding = Encoding.UTF8; } catch { }
+            try { Console.Title = "AntiSynaptics " + Versao; } catch { }
+            bool modoEscolhido = false, semElevar = false;
+            for (int i = 0; i < args.Length; i++)
+            {
+                string a = args[i].ToLowerInvariant().TrimStart('-', '/');
+                if (a == "verificar") { modoEscolhido = true; }
+                else if (a == "limpar") { Limpar = true; modoEscolhido = true; }
+                else if (a == "defender") { RecuperarDefender = true; }
+                else if (a == "rede") { IncluirRede = true; }
+                else if (a == "sem-pausa") { SemPausa = true; }
+                else if (a == "sem-elevar") { semElevar = true; }
+                else if (a == "caminho" && i + 1 < args.Length) { Caminhos.Add(args[++i]); }
+                else if (a == "saida" && i + 1 < args.Length) { Base = args[++i]; }
+                else if (a == "?" || a == "h" || a == "ajuda") { MostrarAjuda(); return 0; }
+            }
+            if (RecuperarDefender) { Limpar = true; modoEscolhido = true; }
+
+            Cabecalho();
+            if (!AutoVerificacao()) { Pausa(); return 2; }
+
+            if (!EhAdmin() && !semElevar)
+            {
+                try
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,
+                        string.Join(" ", args.Select(x => "\"" + x + "\"").ToArray()));
+                    psi.Verb = "runas";
+                    psi.UseShellExecute = true;
+                    Process.Start(psi);
+                    return 0;
+                }
+                catch
+                {
+                    Cor(ConsoleColor.Yellow, "Sem permissao de administrador: apenas verificacao parcial sera possivel.");
+                    if (Limpar) { Pausa(); return 1; }
+                }
+            }
+
+            if (!modoEscolhido)
+            {
+                Console.WriteLine();
+                Console.WriteLine("  [1] Verificar (nao altera nada)");
+                Console.WriteLine("  [2] Verificar e LIMPAR (recupera os programas e planilhas originais)");
+                Console.WriteLine("  [3] Verificar, LIMPAR e recuperar arquivos da quarentena do Windows Defender");
+                Console.WriteLine("  [0] Sair");
+                Console.Write("\n  Escolha: ");
+                string op = (Console.ReadLine() ?? "").Trim();
+                if (op == "1") { }
+                else if (op == "2") Limpar = true;
+                else if (op == "3") { Limpar = true; RecuperarDefender = true; }
+                else return 0;
+            }
+
+            try { Executar(); }
+            catch (Exception ex) { Cor(ConsoleColor.Red, "ERRO: " + ex); }
+            Pausa();
+            return 0;
+        }
+
+        static void Executar()
+        {
+            Carimbo = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            PastaRelatorio = Path.Combine(Base, "Relatorios", Environment.MachineName + "_" + Carimbo);
+            PastaQuarentena = Path.Combine(Base, "Quarentena", Carimbo);
+            Directory.CreateDirectory(PastaRelatorio);
+            if (Limpar) Directory.CreateDirectory(PastaQuarentena);
+            LogArq = Path.Combine(PastaRelatorio, "log.txt");
+
+            Log("AntiSynaptics " + Versao + " - " + Environment.MachineName + " - modo: " +
+                (Limpar ? "LIMPEZA" : "SOMENTE VERIFICACAO (nada sera alterado)"), ConsoleColor.Cyan);
+
+            FaseProcessos();
+            HashSet<string> componentes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            FasePersistencia(componentes);
+            FaseComponentes(componentes);
+            FaseArquivos();
+            if (RecuperarDefender) FaseDefender();
+            else Log("5/5 Recuperacao da quarentena do Defender: nao solicitada.", ConsoleColor.Cyan);
+            Finalizar();
+        }
+
+        static void Pausa()
+        {
+            if (SemPausa) return;
+            Console.WriteLine();
+            Console.Write("Pressione ENTER para fechar...");
+            try { Console.ReadLine(); } catch { }
+        }
+
+        static void Cabecalho()
+        {
+            Cor(ConsoleColor.Cyan, "==============================================================");
+            Cor(ConsoleColor.Cyan, "  AntiSynaptics " + Versao + " - remove Mofksys e Synaptics");
+            Cor(ConsoleColor.Cyan, "  e recupera os programas e planilhas originais");
+            Cor(ConsoleColor.Cyan, "==============================================================");
+        }
+
+        static void MostrarAjuda()
+        {
+            Console.WriteLine("AntiSynaptics.exe [/verificar | /limpar] [/defender] [/rede] [/caminho X ...] [/saida X] [/sem-pausa]");
+            Console.WriteLine("  Sem argumentos: abre o menu.");
+            Console.WriteLine("  /verificar  so verifica e gera relatorio");
+            Console.WriteLine("  /limpar     verifica e limpa");
+            Console.WriteLine("  /defender   tambem recupera arquivos da quarentena do Windows Defender");
+            Console.WriteLine("  /rede       inclui unidades de rede mapeadas");
+            Console.WriteLine("  /caminho X  varre so a pasta X (pode repetir)");
+            Console.WriteLine("  /saida X    pasta de relatorios/quarentena (padrao C:\\AntiSynaptics)");
+        }
+    }
+}
