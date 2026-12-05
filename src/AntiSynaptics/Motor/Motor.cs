@@ -15,6 +15,9 @@ namespace AntiSynaptics
     {
         const int LeituraInicial = 256 * 1024;
 
+        // Os dois virus se reinfectam mutuamente: ja foram vistos arquivos com mais de 10 camadas.
+        public const int MaxCamadas = 64;
+
         public static Resultado Analisar(Stream st)
         {
             Resultado r = new Resultado();
@@ -42,7 +45,7 @@ namespace AntiSynaptics
 
         // Familias conhecidas, das deteccoes mais especificas para as mais gerais.
         // Para adicionar uma familia: crie Familias/<Nome>.cs e registre aqui (docs/ARQUITETURA.md).
-        static readonly Detector[] Familias = { AnalisarMofksys, AnalisarSynaptics };
+        static readonly Detector[] Familias = { AnalisarNeshta, AnalisarMofksys, AnalisarSynaptics };
 
         static FileStream Abrir(string caminho)
         {
@@ -78,9 +81,15 @@ namespace AntiSynaptics
 
         public static void Extrair(Stream origem, Resultado r, Stream destino)
         {
-            origem.Position = r.OffsetOriginal;
+            if (r.RemontarNeshta) { ExtrairNeshta(origem, destino); return; }
+            CopiarTrecho(origem, r.OffsetOriginal, r.TamanhoOriginal, destino);
+        }
+
+        static void CopiarTrecho(Stream origem, long offset, long tamanho, Stream destino)
+        {
+            origem.Position = offset;
             byte[] buf = new byte[1024 * 1024];
-            long falta = r.TamanhoOriginal;
+            long falta = tamanho;
             while (falta > 0)
             {
                 int lidos = origem.Read(buf, 0, (int)Math.Min(buf.Length, falta));
@@ -92,17 +101,38 @@ namespace AntiSynaptics
 
         // Remove todas as camadas de infeccao (de qualquer familia) de 'origem' e grava
         // o resultado em 'destino'. Retorna a lista de familias removidas (vazia = ja limpo).
+        // Arquivos ate este tamanho tem as camadas removidas em memoria (uma unica gravacao no disco).
+        const long LimiteEmMemoria = 300L * 1024 * 1024;
+
         public static List<string> Desinfetar(string origem, string destino)
         {
             List<string> camadas = new List<string>();
+            long tamanho = new FileInfo(origem).Length;
+            if (tamanho <= LimiteEmMemoria)
+            {
+                byte[] dados;
+                using (FileStream fs = Abrir(origem))
+                {
+                    dados = new byte[tamanho];
+                    if (LerTudo(fs, dados, dados.Length) != dados.Length) throw new IOException("leitura incompleta");
+                }
+                byte[] limpo = DesinfetarBytes(dados, camadas);
+                if (camadas.Count == 0) return camadas;
+                if (Analisar(new MemoryStream(limpo)).Tipo != TipoArquivo.Limpo)
+                    throw new InvalidOperationException("o resultado ainda nao esta limpo");
+                File.WriteAllBytes(destino, limpo);
+                return camadas;
+            }
             string atual = origem;
             string tmpAnterior = null;
             try
             {
-                while (camadas.Count < 10)
+                while (camadas.Count < MaxCamadas)
                 {
                     Resultado r = AnalisarArquivo(atual);
                     if (r.Tipo == TipoArquivo.Limpo) break;
+                    if (r.Tipo == TipoArquivo.Componente)
+                        throw new SoVirusException(camadas, r);
                     if (r.Tipo != TipoArquivo.Infectado)
                         throw new InvalidOperationException("camada " + camadas.Count + ": " + r.Detalhe);
                     string prox = destino + ".camada" + camadas.Count;
@@ -132,17 +162,18 @@ namespace AntiSynaptics
         // Remove todas as camadas de virus de um executavel em memoria.
         public static byte[] DesinfetarBytes(byte[] d, List<string> camadas)
         {
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < MaxCamadas; i++)
             {
                 Resultado r = Analisar(new MemoryStream(d));
                 if (r.Tipo == TipoArquivo.Limpo) return d;
+                if (r.Tipo == TipoArquivo.Componente) throw new SoVirusException(camadas, r);
                 if (r.Tipo != TipoArquivo.Infectado) throw new InvalidOperationException(r.Detalhe);
                 MemoryStream o = new MemoryStream();
                 Extrair(new MemoryStream(d), r, o);
                 d = o.ToArray();
                 camadas.Add(r.Familia);
             }
-            throw new InvalidOperationException("camadas demais");
+            throw new InvalidOperationException("mais de " + MaxCamadas + " camadas de virus");
         }
     }
 }

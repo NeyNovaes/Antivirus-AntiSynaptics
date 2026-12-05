@@ -16,7 +16,7 @@ namespace AntiSynaptics
 {
     partial class Program
     {
-        const string Versao = "2.0";
+        const string Versao = "3.1";
         static bool Limpar, RecuperarDefender, IncluirRede, SemPausa;
         static List<string> Caminhos = new List<string>();
         static string Base = Path.Combine(Environment.GetEnvironmentVariable("SystemDrive") + "\\", "AntiSynaptics");
@@ -27,7 +27,7 @@ namespace AntiSynaptics
         static Dictionary<string, string> CacheClass = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         static readonly HashSet<string> ExtExe = new HashSet<string> { ".exe", ".scr" };
         static readonly HashSet<string> ExtPlanilha = new HashSet<string> { ".xlsm", ".xlsx", ".xltm" };
-        static readonly string[] NomesAmeacasDefender = { "Mofksys", "Synaptics", "XRed", "Zegost", "Delf" };
+        static readonly string[] NomesAmeacasDefender = { "Mofksys", "Synaptics", "XRed", "Zegost", "Delf", "Neshta", "AutoRun" };
 
         // Pastas onde o Synaptics se instala (tudo dentro delas e do virus).
         static string[] PastasSynaptics
@@ -115,6 +115,7 @@ namespace AntiSynaptics
 
             Log("AntiSynaptics " + Versao + " - " + Environment.MachineName + " - modo: " +
                 (Limpar ? "LIMPEZA" : "SOMENTE VERIFICACAO (nada sera alterado)"), ConsoleColor.Cyan);
+            try { Log("SHA-256 do AntiSynaptics.exe usado: " + Motor.Sha256(Assembly.GetExecutingAssembly().Location)); } catch { }
 
             FaseProcessos();
             HashSet<string> componentes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -137,7 +138,7 @@ namespace AntiSynaptics
         static void Cabecalho()
         {
             Cor(ConsoleColor.Cyan, "==============================================================");
-            Cor(ConsoleColor.Cyan, "  AntiSynaptics " + Versao + " - remove Mofksys e Synaptics");
+            Cor(ConsoleColor.Cyan, "  AntiSynaptics " + Versao + " - remove Synaptics, Mofksys e Neshta");
             Cor(ConsoleColor.Cyan, "  e recupera os programas e planilhas originais");
             Cor(ConsoleColor.Cyan, "==============================================================");
         }

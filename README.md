@@ -1,6 +1,8 @@
+<p align="center"><img src="assets/AntiSynaptics.png" width="128" alt="Ícone do AntiSynaptics"></p>
+
 # AntiSynaptics
 
-Ferramenta para Windows que **remove os vírus Synaptics e Mofksys e recupera os programas e planilhas originais**, em vez de apagá-los.
+Ferramenta para Windows que **remove os vírus Synaptics, Mofksys e Neshta e recupera os programas e planilhas originais**, em vez de apagá-los.
 
 Os dois vírus se escondem dentro de executáveis legítimos. O programa original continua inteiro dentro do arquivo infectado. O AntiSynaptics localiza esse original, recorta-o byte a byte e devolve ao lugar. A assinatura digital do fabricante volta a ser válida.
 
@@ -17,6 +19,7 @@ Os dois vírus se escondem dentro de executáveis legítimos. O programa origina
 | Família | Como infecta | Como o AntiSynaptics recupera |
 |---|---|---|
 | **Synaptics** (XRed) | Guarda o programa original como recurso `EXERESX` dentro do vírus. Usa a pasta `C:\ProgramData\Synaptics`, cria `._cache_*.exe` e infecta planilhas com uma macro. | Extrai o recurso `EXERESX`. Remove a macro e converte a planilha para `.xlsx`. |
+| **Neshta** (2005, 41.472 bytes) | Sobrescreve o início do programa e guarda esses bytes no fim, com os primeiros 1.000 cifrados. Também sequestra a abertura de todos os `.exe` via `C:\Windows\svchost.com`. Infecta inclusive `C:\Program Files (x86)` (Edge, WebView2, ferramentas automotivas). | Decifra (XOR com a sequência `Random(255)` do Delphi, com a semente lida no byte 1234 do original) e remonta o original. Corrige a associação dos `.exe` antes de remover o `svchost.com`. |
 | **Mofksys** (`TJprojMain`) | Coloca um stub em Visual Basic 6 na frente do original e anota o tamanho dele no final do arquivo. | Localiza o executável embutido e usa o tamanho anotado; se ele faltar, usa a assinatura digital. |
 
 ## Como usar
@@ -133,11 +136,13 @@ src/AntiSynaptics/
   Motor/
     Motor.cs              Analisar(), Desinfetar(): despacho entre familias
     Tipos.cs              TipoArquivo, Resultado
-    Familias/             Mofksys.cs, Synaptics.cs (uma familia por arquivo)
+    Familias/             Neshta.cs, Mofksys.cs, Synaptics.cs (uma familia por arquivo)
     Formatos/             FormatoPe.cs, Planilhas.cs, Zip.cs
     Sistema/              ArquivosSistema.cs, Assinatura.cs (WinVerifyTrust)
 tests/AntiSynaptics.Tests/Testes.cs
-scripts/triagem/          triagem de outras ameacas (PowerShell, somente leitura)
+scripts/triagem/          triagem, diagnostico, contencao e reparo (PowerShell)
+scripts/gerar-icone.ps1   gera o icone (assets/)
+assets/                   icone do programa
 docs/                     documentacao dos virus, LEIA-ME do usuario, arquitetura
 amostras/                 amostras locais para testes (ignoradas pelo git)
 ```

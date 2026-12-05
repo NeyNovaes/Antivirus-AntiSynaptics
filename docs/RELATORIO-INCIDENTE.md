@@ -1,0 +1,134 @@
+# Relatório do incidente — PC de reprogramação automotiva (05/12/2026)
+
+Registro técnico do caso que deu origem às versões 2.0 a 3.1 do AntiSynaptics. Ele cobre o que foi encontrado, como cada ameaça foi identificada e como foi corrigida, sempre preservando as ferramentas automotivas.
+
+## Resumo
+
+| Ameaça | Tipo | Como chegou / se espalhava | Situação final |
+|---|---|---|---|
+| **Synaptics** (XRed) | Infecta `.exe` e planilhas; captura teclado; envia e-mail; baixa arquivos | Instaladores e ferramentas copiados, pendrives (`autorun.inf`) | Removido; originais recuperados (com camadas de até 23 níveis) |
+| **Mofksys** (`TJprojMain`) | Infecta `.exe` (VB6) | Junto com o Synaptics: os dois se infectavam mutuamente | Removido; originais recuperados |
+| **Neshta** (2005) | Infecta `.exe`; sequestra a abertura de todos os `.exe` | `C:\Windows\svchost.com`; reativado pelo Edge/WebView2 infectados | Removido; 510 programas recuperados, 281 com a assinatura do fabricante |
+| **njRAT** (`Windows.exe`) | Trojan de acesso remoto (tela, câmera, comandos, downloads) | `Temp\paylod.exe` em 04/12, origem não identificada | Removido (3 cópias) |
+
+## Linha do tempo
+
+| Data/hora | Evento |
+|---|---|
+| 19/09/2026 | Primeiro vestígio do Synaptics (`Temp\._cache_Synaptics.exe`) |
+| 04/12 13:23 | njRAT instalado: `Startup\Windows.exe`, `Templates\Windows.exe`, `Temp\paylod.exe` |
+| 05/12 13:12 | AntiSynaptics 2.0: Synaptics removido, 106 arquivos restaurados |
+| 05/12 13:45 | Triagem: programas sem assinatura "reinfectados"; Windows.exe suspeito |
+| 05/12 14:12 | Diagnóstico: Windows.exe = njRAT; terceiro vírus = Neshta |
+| 05/12 14:20 | Contenção: associação dos `.exe` corrigida; `svchost.com` e njRAT para a quarentena |
+| 05/12 14:41 | AntiSynaptics 3.0: Neshta com chave fixa (só parte dos arquivos) |
+| 05/12 15:09 | AntiSynaptics 3.1: chave correta; 510 restaurados, 2 falhas |
+
+## Achados importantes e como foram identificados
+
+### 1. Synaptics guarda o original como recurso `EXERESX`
+- **Como foi visto:** análise da árvore de recursos de uma amostra (`AnyDesk.exe`). Os recursos RCDATA `EXERESX`, `EXEVSNX`, `XLSM` e `KBHKS` aparecem com a descrição "Synaptics Pointing Device Driver".
+- **Comprovação:** o `EXERESX` é o AnyDesk 9.8.5 intacto, com a assinatura da AnyDesk Software GmbH válida.
+- **Outras capacidades encontradas:**
+  - captura de teclado (`KBHKS`);
+  - envio de e-mail por `smtp.gmail.com` para `xredline*@gmail.com`;
+  - download de arquivos do Google Drive e do Dropbox;
+  - macro de Excel que libera todas as macros (`VBAWarnings = 1`);
+  - `autorun.inf` em pendrives.
+
+### 2. Mofksys cola um stub VB6 na frente do original
+- **Como foi visto:** um segundo PE começa logo depois do stub, e no fim do arquivo há um trailer de 25 bytes que começa com um `uint32` igual ao tamanho do original.
+- **Assinatura do stub:** `MSVBVM60.DLL` com `TJprojMain` nas informações de versão.
+
+### 3. Synaptics e Mofksys se reinfectam
+- **Achado:** na Lixeira havia arquivos com até **23 camadas alternadas**.
+- **Correções:**
+  - limite de camadas ampliado para 64;
+  - camadas removidas em memória (cerca de 10 s por arquivo);
+  - arquivos que, depois das camadas, são só vírus vão para a quarentena.
+
+### 4. Falso positivo e bug de cache
+- **Falso positivo:** a triagem marcava o próprio `AntiSynaptics.exe` como infectado, porque ele contém os nomes dos recursos como texto. A correção foi exigir o prefixo de tamanho `07 00` dos nomes de recurso do Windows.
+- **Bug de cache:** um `._cache_Synaptics.exe` foi restaurado com o nome `Synaptics.exe`. A correção: caches com nome de vírus vão para a quarentena.
+- **Driver oficial do touchpad:** o driver em `C:\Program Files\Synaptics\SynTP` fica protegido. A entrada "Synaptics Pointing Device Driver" só é tratada como vírus se o programa de destino não tiver assinatura válida.
+
+### 5. Windows.exe = njRAT
+- **Como foi visto:** extração dos textos internos de um .NET de 26 KB.
+  - `Stub.exe`;
+  - `SGFjS2Vk` (Base64 de "HacKed");
+  - textos invertidos: `Software\Microsoft\Windows\CurrentVersion\Run` e **`ecutuning.ddns.net`**, o servidor de comando, que aparecia no cache DNS;
+  - `avicap32`, `CopyFromScreen`, `NtSetInformationProcess` (processo crítico) e notificação pelo Discord.
+- **Remoção segura:** só finalizar o processo depois de confirmar que ele **não** estava marcado como crítico. Finalizar um processo crítico causa tela azul.
+
+### 6. Neshta: o terceiro vírus que causava a "reinfecção"
+- **Como foi visto:** arquivos "restaurados" tinham 41.472 bytes a mais. O início era um PE Delphi de 41.472 bytes com o texto *"Neshta 1.0 Made in Belarus"*.
+- **Sequestro dos `.exe`:** `HKLM\SOFTWARE\Classes\exefile\shell\open\command = C:\WINDOWS\svchost.com "%1" %*`. Todo programa aberto passava pelo vírus. A ordem segura é corrigir a associação **antes** de remover o `svchost.com`; ao contrário, nenhum programa abre.
+- **Também infecta `C:\Program Files (x86)`:** o Neshta só exclui `PROGRA~1`. Foram atingidos Edge e WebView2 (o que o reativava), Ford IDS, VCX, Autel, Bosch e Visual Studio.
+
+### 7. A chave do Neshta
+- **Estrutura do arquivo infectado:** `[corpo 41.472][original a partir de 41.472][primeiros 41.472 bytes do original]`. Desses bytes deslocados, só os 1.000 primeiros são cifrados com XOR.
+- **Primeira hipótese:**
+  - com texto conhecido (cabeçalho do Synaptics), a chave conferiu em 988 de 988 bytes com `Random(255)` do Delphi e semente 0;
+  - funcionou nas primeiras amostras, mas 558 arquivos falharam no PC.
+- **Investigação:**
+  - um EFILive limpo reinfectado, comparado com o original assinado, deu outra chave;
+  - força bruta em 2³² sementes (1 s) encontrou `0x64726F57` ("Word");
+  - o corpo do vírus era idêntico nos dois casos, então a semente vinha do próprio programa.
+- **Descoberta:** a semente é o **DWORD no byte 1234 do original**, que fica fora da parte cifrada e por isso é legível no arquivo infectado.
+- **Confirmação:**
+  - **7 de 7 amostras**, com sementes `0`, `0x64726F57`, `0x680002F2` e `0x25FFC08B`;
+  - o `CDM21228_Setup.exe` (Neshta + Synaptics + Neshta) voltou com a **assinatura válida da FTDI**.
+
+### 8. Zips incompletos travavam a varredura
+- **Causa:** em zips sem o registro final (`PK 05 06`), a biblioteca de zip do .NET Framework varre o arquivo inteiro de trás para frente. Um zip de 2,37 GB levava vários minutos.
+- **Correção:** conferir os últimos 64 KB antes de abrir. Zips incompletos aparecem como `ZIP_INCOMPLETO` (139 no PC, de calibrações GM baixadas incompletas).
+
+### 9. Outros achados
+- **Defender sabotado:**
+  - desativado;
+  - `MpCmdRun.exe` com Debugger IFEO apontando para `systray.exe`;
+  - `dControl` presente.
+
+  O script `Reativar-Defender` desfaz isso e cria exclusões para as ferramentas automotivas.
+- **Google Updater e Telegram Updater sem assinatura:** movidos para a quarentena por hash exato (`Remover-Updaters`).
+- **Ferramentas automotivas preservadas:** Bosch/Vetronix, GM MDI, JLR SDD, Ford IDS, Facilitador SPS, Autel, TOPDON, Scanmatik, VCX, PCMFlash, BitBox, EFILive, HP Tuners e FlexiHub (usado).
+
+## Resultado final (AntiSynaptics 3.1)
+
+- **Restaurados:** 510 arquivos, dos quais **281 com a assinatura digital original válida**. Entre os assinantes: Microsoft (108), EFILive, Intel, Oracle, Bosch, TOPDON, FTDI, General Motors e Scanmatik.
+- **Somados às execuções anteriores (2.0 a 3.0):** mais de 700 arquivos recuperados sem apagar nenhum programa.
+- **Pendências:**
+  - 2 instaladores antigos ainda infectados, provavelmente de 16 bits (DAO do Ford IDS e `MAKEDAT.exe` da Cummins);
+  - `Downloads\AnyDesk.exe` restaurado sem assinatura (recomendado baixar de novo).
+
+## Indicadores de comprometimento (IOCs)
+
+| Tipo | Valor |
+|---|---|
+| njRAT SHA-256 | `B107529CCC4A4AD32AB1BD60EF6AE6B1CEBC5E5252C0A6CD53A0CF6028E346D2` |
+| njRAT servidor | `ecutuning.ddns.net` (porta provável 11560) |
+| njRAT arquivos | `Startup\Windows.exe`, `Templates\Windows.exe`, `Temp\paylod.exe` |
+| Neshta SHA-256 (`svchost.com`) | `014A90F463D8B8D95DDB559BD6C18858A45D759E1C5C0EF0A6090ED1BE93668C` |
+| Neshta arquivos | `%windir%\svchost.com`, `%windir%\directx.sys`, `%TEMP%\tmp5023.tmp`, `%TEMP%\3582-490\` |
+| Neshta registro | `exefile\shell\open\command` = `svchost.com "%1" %*` |
+| Synaptics | `C:\ProgramData\Synaptics\Synaptics.exe`, Run "Synaptics Pointing Device Driver", `._cache_*.exe`, `xred.site50.net`, `xredline1/2/3@gmail.com` |
+| Mofksys | stub `TJprojMain` / `MSVBVM60.DLL`; `Worm:Win32/Mofksys.RND!MTB` |
+
+## Ferramentas criadas
+
+| Ferramenta | Função |
+|---|---|
+| `AntiSynaptics.exe` 3.1 | Remove Synaptics, Mofksys e Neshta e recupera os originais (`.exe`, planilhas e `.zip`) |
+| `Triagem-Seguranca.ps1` | Triagem somente leitura: processos, inicialização, serviços, drivers, rede, Defender e desempenho |
+| `Diagnostico-Arquivos.ps1` | Estrutura interna, recursos e textos de arquivos suspeitos |
+| `Conter-Ameacas.ps1` | Contenção do Neshta e do njRAT na ordem segura |
+| `Remover-Updaters.ps1` | Quarentena por hash exato |
+| `Reativar-Defender.ps1` | Exclusões automotivas e remoção da sabotagem do Defender |
+| `Reparar-Windows.ps1` | SFC, DISM e reparo da busca e do menu Iniciar |
+
+## Lições
+
+1. **Restaurar não basta enquanto houver um infector ativo.** É preciso remover a persistência (Neshta) antes, ou junto.
+2. **"Limpo" num detector pode ser outra família.** Comparar com o original assinado foi o que revelou o Neshta e a chave variável.
+3. **Testes com amostras reais em memória** pegaram os casos difíceis sem gravar vírus em disco.
+4. **Assinatura digital válida depois da recuperação** é a prova de que o original voltou idêntico.

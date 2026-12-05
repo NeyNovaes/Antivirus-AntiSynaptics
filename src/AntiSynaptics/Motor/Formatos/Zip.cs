@@ -24,6 +24,23 @@ namespace AntiSynaptics
 
         static bool ExtRelevanteZip(string ext) { return ExtExe(ext) || ExtPlanilha(ext) || ext == ".zip"; }
 
+        // Um zip valido termina com o registro "fim do diretorio central" (PK 05 06) nos ultimos
+        // 64 KB + 22 bytes. Sem ele, a biblioteca de zip do .NET Framework procura o registro
+        // voltando pelo arquivo INTEIRO (minutos em zips de varios GB). Conferimos antes.
+        public static bool ZipCompleto(Stream st)
+        {
+            long len = st.Length;
+            if (len < 22) return false;
+            int n = (int)Math.Min(len, 65535 + 22);
+            byte[] b = new byte[n];
+            st.Position = len - n;
+            int lidos = LerTudo(st, b, n);
+            st.Position = 0;
+            for (int i = lidos - 22; i >= 0; i--)
+                if (b[i] == 0x50 && b[i + 1] == 0x4B && b[i + 2] == 0x05 && b[i + 3] == 0x06) return true;
+            return false;
+        }
+
         static byte[] LerEntrada(ZipArchiveEntry e)
         {
             MemoryStream m = new MemoryStream((int)Math.Min(e.Length, int.MaxValue));
@@ -57,6 +74,11 @@ namespace AntiSynaptics
         public static void AnalisarZip(Stream st, string prefixo, int nivel, ResultadoZip rz)
         {
             ZipArchive z;
+            if (!ZipCompleto(st))
+            {
+                rz.Ilegiveis.Add(prefixo + "(zip incompleto ou corrompido: o indice do final do arquivo nao existe)");
+                return;
+            }
             try { z = new ZipArchive(st, ZipArchiveMode.Read, true); }
             catch (InvalidDataException) { return; } // nao e um zip valido
             using (z)
@@ -118,7 +140,12 @@ namespace AntiSynaptics
                         if (r.Tipo == TipoArquivo.Infectado)
                         {
                             List<string> cam = new List<string>();
-                            d = DesinfetarBytes(d, cam);
+                            try { d = DesinfetarBytes(d, cam); }
+                            catch (SoVirusException ex)
+                            {
+                                log.Add(rotulo + ": arquivo do virus removido (" + ex.Message + ")");
+                                continue;
+                            }
                             log.Add(rotulo + ": original regenerado (" + string.Join(" + ", cam.ToArray()) + " removido)");
                         }
                     }

@@ -52,7 +52,10 @@ namespace AntiSynaptics
                             string val = Convert.ToString(k.GetValue(nome));
                             string alvo = CaminhoDoComando(val);
                             string cl = Classificar(alvo);
-                            bool nomeSyn = nome.Equals("Synaptics Pointing Device Driver", StringComparison.OrdinalIgnoreCase);
+                            // O virus usa o nome do driver OFICIAL do touchpad (C:\Program Files\Synaptics\SynTP).
+                            // So e do virus se o destino nao for um programa com assinatura digital valida.
+                            bool nomeSyn = nome.Equals("Synaptics Pointing Device Driver", StringComparison.OrdinalIgnoreCase) &&
+                                           !(alvo != null && File.Exists(alvo) && !LocalSuspeito(alvo) && Motor.AssinaturaValida(alvo) != null);
                             if (cl == null && !LocalSuspeito(alvo) && !nomeSyn) continue;
                             string loc = rz.Key + "\\" + ch + "\\" + nome;
                             if (cl == "Infectado" && !nomeSyn)
@@ -73,6 +76,9 @@ namespace AntiSynaptics
                     }
                 }
             }
+
+            // Neshta: associacao dos .exe sequestrada (todo programa aberto passa pelo virus)
+            VerificarAssociacaoExe(usuarios, componentes);
 
             // Winlogon Shell / Userinit
             string wl = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
@@ -156,6 +162,59 @@ namespace AntiSynaptics
                 VarrerPastaTarefas(svc.GetFolder("\\"), componentes);
             }
             catch (Exception ex) { Log("  Nao foi possivel ler as tarefas agendadas: " + ex.Message, ConsoleColor.DarkYellow); }
+        }
+
+        // Falso enquanto a associacao dos .exe estiver sequestrada: nesse caso o executavel do
+        // virus (ex.: svchost.com) NAO pode ser removido, senao nenhum programa abre mais.
+        static bool AssociacaoExeOk = true;
+        const string AssociacaoExePadrao = "\"%1\" %*";
+
+        static void VerificarAssociacaoExe(List<KeyValuePair<string, RegistryKey>> usuarios, HashSet<string> componentes)
+        {
+            List<KeyValuePair<string, string>> locais = new List<KeyValuePair<string, string>>();
+            RegistryKey hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            List<RegistryKey> raizes = new List<RegistryKey> { hklm, hklm };
+            locais.Add(new KeyValuePair<string, string>("HKLM", @"SOFTWARE\Classes\exefile\shell\open\command"));
+            locais.Add(new KeyValuePair<string, string>("HKLM", @"SOFTWARE\WOW6432Node\Classes\exefile\shell\open\command"));
+            foreach (KeyValuePair<string, RegistryKey> u in usuarios)
+            {
+                if (u.Value == null) continue;
+                raizes.Add(u.Value);
+                locais.Add(new KeyValuePair<string, string>(u.Key, @"Software\Classes\exefile\shell\open\command"));
+            }
+            for (int i = 0; i < locais.Count; i++)
+            {
+                RegistryKey k = Abrir(raizes[i], locais[i].Value);
+                if (k == null) continue;
+                using (k)
+                {
+                    string val = k.GetValue("", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+                    if (val == null || val.Trim() == AssociacaoExePadrao) continue;
+                    string loc = locais[i].Key + "\\" + locais[i].Value;
+                    string alvo = val.TrimStart().StartsWith("\"%1\"") ? null : CaminhoDoComando(val);
+                    if (alvo == null) continue; // variacao inofensiva do padrao
+                    componentes.Add(alvo);
+                    string st = "DETECTADO";
+                    if (Limpar)
+                    {
+                        try
+                        {
+                            if (locais[i].Key == "HKLM")
+                            {
+                                k.SetValue("", AssociacaoExePadrao, RegistryValueKind.String);
+                                string conf = k.GetValue("") as string;
+                                if (conf != AssociacaoExePadrao) throw new InvalidOperationException("valor apos a correcao: " + conf);
+                            }
+                            else k.DeleteValue("", false); // por usuario nao existe por padrao
+                            st = "RESTAURADO_PADRAO";
+                        }
+                        catch (Exception ex) { st = "FALHA: " + ex.Message; AssociacaoExeOk = false; }
+                    }
+                    else AssociacaoExeOk = false;
+                    Log("  Associacao dos .exe SEQUESTRADA (Neshta): " + loc + " = " + val + " -> " + st, ConsoleColor.Yellow);
+                    Add("Registro", loc, st, "todo .exe aberto passava por " + alvo + "; padrao = " + AssociacaoExePadrao);
+                }
+            }
         }
 
         static RegistryKey Abrir(RegistryKey raiz, string sub)

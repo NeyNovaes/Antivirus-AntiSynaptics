@@ -32,7 +32,7 @@ namespace AntiSynaptics
 
             Log("------------------------------------------------------------", ConsoleColor.Cyan);
             if (Relatorio.Count == 0)
-                Log("Nenhum sinal de Mofksys ou Synaptics encontrado. Computador limpo.", ConsoleColor.Green);
+                Log("Nenhum sinal de Synaptics, Mofksys ou Neshta encontrado. Computador limpo.", ConsoleColor.Green);
             else
             {
                 foreach (var g in Relatorio.GroupBy(x => x.Fase + " / " + x.Status))

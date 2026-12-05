@@ -53,6 +53,12 @@ class Testes
             TestesComAmostras(zipMof, zipSyn);
         else
             Console.WriteLine("[PULADO] amostras nao encontradas em '" + pasta + "' (veja amostras/README.md)");
+        string zipNeshta = Path.Combine(pasta, "neshta_amostras.zip");
+        if (File.Exists(zipNeshta)) TestesNeshta(zipNeshta);
+        else Console.WriteLine("[PULADO] amostras do Neshta nao encontradas");
+        string zipNeshta2 = Path.Combine(pasta, "neshta_amostras2.zip");
+        if (File.Exists(zipNeshta2)) TestesNeshtaSementes(zipNeshta2);
+        else Console.WriteLine("[PULADO] amostras do Neshta com sementes variadas nao encontradas");
 
         Console.WriteLine("--- Arquivos limpos do sistema ---");
         foreach (string p in new[] { @"C:\Windows\notepad.exe", @"C:\Windows\explorer.exe", @"C:\Windows\System32\cmd.exe", @"C:\Windows\regedit.exe" })
@@ -63,6 +69,82 @@ class Testes
 
         Console.WriteLine(falhas == 0 ? "\nTODOS OS TESTES PASSARAM" : "\n" + falhas + " FALHA(S)");
         return falhas == 0 ? 0 : 1;
+    }
+
+    // Amostras reais de um PC infectado: Neshta por fora de arquivos ja infectados pelo Synaptics.
+    // SHA-256 do EFILive_XCal.exe original (assinado pela EFILive Limited).
+    const string HashEfiliveXcal = "45F9158D21134B8E6D048D5A7047878CF87D22C1D8E6A198BE877EAC9FC6D7FD";
+
+    static byte[] LerEntrada(string zip, string nome)
+    {
+        using (ZipArchive z = ZipFile.OpenRead(zip))
+        foreach (ZipArchiveEntry e in z.Entries)
+            if (e.FullName.EndsWith(nome))
+                using (Stream s = e.Open()) { MemoryStream m = new MemoryStream(); s.CopyTo(m); return m.ToArray(); }
+        throw new FileNotFoundException(nome);
+    }
+
+    static void TestesNeshta(string zip)
+    {
+        Console.WriteLine("--- Neshta (amostras reais, em memoria) ---");
+        byte[] svc = LerEntrada(zip, "svchost.com.vir");
+        Resultado rs = Motor.Analisar(new MemoryStream(svc));
+        Ok(rs.Tipo == TipoArquivo.Componente && rs.Familia == "Neshta", "svchost.com = corpo do Neshta (Componente)");
+
+        byte[] xcal = LerEntrada(zip, "EFILive_XCal.exe");
+        Resultado rx = Motor.Analisar(new MemoryStream(xcal));
+        Ok(rx.Tipo == TipoArquivo.Infectado && rx.Familia == "Neshta" && rx.Detalhe.StartsWith("original remontado"), "EFILive_XCal: Neshta detectado (" + rx.Detalhe + ")");
+        var cam = new System.Collections.Generic.List<string>();
+        byte[] orig = Motor.DesinfetarBytes(xcal, cam);
+        Ok(string.Join("+", cam.ToArray()) == "Neshta+Synaptics", "camadas removidas: " + string.Join(" + ", cam.ToArray()));
+        Ok(Hash(orig) == HashEfiliveXcal, "EFILive_XCal recuperado = original assinado pela EFILive Limited");
+        string tmp = Path.Combine(Path.GetTempPath(), "AntiSynaptics.Testes"); Directory.CreateDirectory(tmp);
+        string p = Path.Combine(tmp, "EFILive_XCal.exe"); File.WriteAllBytes(p, orig);
+        Ok(Motor.AssinaturaValida(p) == "EFILive Limited", "assinatura digital do recuperado valida: " + Motor.AssinaturaValida(p));
+        File.Delete(p);
+
+        foreach (string nome in new[] { "xBusTRTool.exe", "unins000.exe" })
+        {
+            byte[] b = LerEntrada(zip, nome);
+            var c2 = new System.Collections.Generic.List<string>();
+            byte[] o2 = Motor.DesinfetarBytes(b, c2);
+            Ok(c2.Count == 2 && c2[0] == "Neshta" && c2[1] == "Synaptics" && Motor.Analisar(new MemoryStream(o2)).Tipo == TipoArquivo.Limpo,
+               nome + ": " + string.Join(" + ", c2.ToArray()) + " removidos, resultado limpo (" + o2.Length + " bytes)");
+        }
+
+        // Dentro de um .zip
+        MemoryStream mz = new MemoryStream();
+        using (ZipArchive z = new ZipArchive(mz, ZipArchiveMode.Create, true))
+        using (Stream s = z.CreateEntry("ferramentas/EFILive_XCal.exe").Open()) s.Write(xcal, 0, xcal.Length);
+        MemoryStream mo = new MemoryStream();
+        var log = new System.Collections.Generic.List<string>();
+        Motor.LimparZip(new MemoryStream(mz.ToArray()), mo, "", 0, log);
+        using (ZipArchive z = new ZipArchive(new MemoryStream(mo.ToArray())))
+        using (Stream s = z.GetEntry("ferramentas/EFILive_XCal.exe").Open())
+        { MemoryStream m = new MemoryStream(); s.CopyTo(m); Ok(Hash(m.ToArray()) == HashEfiliveXcal, "zip com EFILive infectado pelo Neshta regenerado (" + string.Join("; ", log.ToArray()) + ")"); }
+    }
+
+    // Arquivos em que a chave fixa (semente 0) falhava no PC: a semente vem do byte 1234 do original.
+    static void TestesNeshtaSementes(string zip)
+    {
+        Console.WriteLine("--- Neshta com sementes diferentes (amostras que falhavam no PC) ---");
+        byte[] xcal = LerEntrada(zip, "EFILive_XCal.exe"); // EFILive limpo reinfectado pelo Neshta
+        var cam = new System.Collections.Generic.List<string>();
+        byte[] o = Motor.DesinfetarBytes(xcal, cam);
+        Ok(string.Join("+", cam.ToArray()) == "Neshta" && Hash(o) == HashEfiliveXcal,
+           "EFILive_XCal reinfectado (semente 'Word') -> original assinado identico (" + string.Join(" + ", cam.ToArray()) + ")");
+        foreach (string nome in new[] { "dps.exe", "MDI_Transceiver_FC 20230303.exe", "CDM21228_Setup.exe" })
+        {
+            byte[] b = LerEntrada(zip, nome);
+            var c = new System.Collections.Generic.List<string>();
+            try
+            {
+                byte[] r = Motor.DesinfetarBytes(b, c);
+                Ok(c.Count > 0 && c[0] == "Neshta" && Motor.Analisar(new MemoryStream(r)).Tipo == TipoArquivo.Limpo,
+                   nome + ": " + string.Join(" + ", c.ToArray()) + " removidos, resultado limpo (" + r.Length + " bytes)");
+            }
+            catch (Exception ex) { Ok(false, nome + ": " + ex.Message); }
+        }
     }
 
     static void TestesComAmostras(string zipMof, string zipSyn)
@@ -118,6 +200,32 @@ class Testes
         Ok(Motor.Desinfetar(limpoDisco, limpoDisco + ".out").Count == 0 && !File.Exists(limpoDisco + ".out"), "Desinfetar em arquivo limpo nao grava nada");
         File.Delete(limpoDisco);
 
+        Console.WriteLine("--- Muitas camadas e arquivo que e so virus ---");
+        // 15 camadas alternando Mofksys e Synaptics (na Lixeira de um PC real havia mais de 10)
+        byte[] atual = syn;
+        for (int k = 0; k < 14; k++)
+        {
+            MemoryStream w = new MemoryStream();
+            w.Write(mof, 0, 211908);
+            w.Write(atual, 0, atual.Length);
+            w.Write(BitConverter.GetBytes((uint)atual.Length), 0, 4);
+            w.Write(new byte[21], 0, 21);
+            atual = w.ToArray();
+        }
+        var cam15 = new System.Collections.Generic.List<string>();
+        byte[] limpo15 = Motor.DesinfetarBytes(atual, cam15);
+        Ok(cam15.Count == 15 && Hash(limpo15) == esperado, "15 camadas removidas -> AnyDesk original (" + cam15.Count + " camadas)");
+        // Mofksys por fora de um Synaptics.exe sem original: nao ha programa a recuperar
+        MemoryStream sv = new MemoryStream();
+        sv.Write(mof, 0, 211908);
+        sv.Write(semOrig, 0, semOrig.Length);
+        sv.Write(BitConverter.GetBytes((uint)semOrig.Length), 0, 4);
+        sv.Write(new byte[21], 0, 21);
+        bool soVirus = false;
+        try { Motor.DesinfetarBytes(sv.ToArray(), new System.Collections.Generic.List<string>()); }
+        catch (SoVirusException ex) { soVirus = true; Console.WriteLine("          " + ex.Message); }
+        Ok(soVirus, "arquivo que e so virus apos as camadas e reconhecido (vai para a quarentena)");
+
         Console.WriteLine("--- Planilha com a macro do Synaptics ---");
         // O proprio virus traz uma planilha .xlsm modelo (recurso XLSM) com a macro.
         byte[] xlsm = new byte[18387];
@@ -166,6 +274,17 @@ class Testes
             { MemoryStream m = new MemoryStream(); s.CopyTo(m); Ok(Hash(m.ToArray()) == esperado, "AnyDesk.exe dentro do zip = original assinado"); }
             File.Delete(saidaZip);
         }
+
+        // Zip incompleto (download interrompido): deve ser reconhecido na hora, sem varrer o arquivo inteiro
+        byte[] zipInteiro = File.ReadAllBytes(zipMof);
+        byte[] truncado = new byte[zipInteiro.Length - 200];
+        Array.Copy(zipInteiro, truncado, truncado.Length);
+        var cron = System.Diagnostics.Stopwatch.StartNew();
+        Motor.ResultadoZip rt = new Motor.ResultadoZip();
+        Motor.AnalisarZip(new MemoryStream(truncado), "", 0, rt);
+        cron.Stop();
+        Ok(rt.Itens.Count == 0 && rt.Ilegiveis.Count == 1 && cron.ElapsedMilliseconds < 500,
+           "zip incompleto reconhecido em " + cron.ElapsedMilliseconds + " ms: " + string.Join("; ", rt.Ilegiveis.ToArray()));
 
         // Zip com: zip interno infectado + exe infectado + Synaptics puro + planilha infectada + texto comum
         MemoryStream mz = new MemoryStream();

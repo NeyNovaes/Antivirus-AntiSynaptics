@@ -54,6 +54,18 @@ namespace AntiSynaptics
                 {
                     i++; total++;
                     if (i % 250 == 0 || i == lista.Count) Progresso(i, lista.Count);
+                    // Mostra o arquivo atual na barra de titulo; arquivos grandes tambem na tela
+                    try { Console.Title = "AntiSynaptics " + Versao + " - " + i + "/" + lista.Count + " - " + p; } catch { }
+                    try
+                    {
+                        long tam = new FileInfo(p).Length;
+                        if (tam > 100L * 1024 * 1024)
+                        {
+                            LimparLinha();
+                            Console.WriteLine("    analisando arquivo grande (" + (tam / (1024 * 1024)) + " MB): " + p);
+                        }
+                    }
+                    catch { }
                     if (Path.GetFileName(p).StartsWith("._cache_", StringComparison.OrdinalIgnoreCase)) caches.Add(p);
                     if (Path.GetExtension(p).Equals(".zip", StringComparison.OrdinalIgnoreCase))
                     {
@@ -109,7 +121,16 @@ namespace AntiSynaptics
                 Add("Zip", p, "BLOQUEADO_ANTIVIRUS", rz.Erro);
                 return false;
             }
-            if (rz.Itens.Count == 0) return false;
+            if (rz.Itens.Count == 0)
+            {
+                if (rz.Ilegiveis.Any(x => x.Contains("zip incompleto")))
+                {
+                    LimparLinha();
+                    Log("  " + p + " -> zip INCOMPLETO/corrompido (download ou copia interrompida); nao analisado", ConsoleColor.DarkYellow);
+                    Add("Zip", p, "ZIP_INCOMPLETO", "o indice do final do arquivo nao existe; baixe ou copie o arquivo de novo");
+                }
+                return false;
+            }
             string itens = string.Join("; ", rz.Itens.ToArray());
             LimparLinha();
             if (!Limpar)
@@ -169,6 +190,13 @@ namespace AntiSynaptics
             return true;
         }
 
+        // Nomes usados pelos proprios virus (nunca sao programas do usuario).
+        static bool NomeDeVirus(string caminho)
+        {
+            string n = Path.GetFileName(caminho).ToLowerInvariant();
+            return n == "synaptics.exe" || n.StartsWith("~$cache1") || n == "tjprojmain.exe" || n == "icsys.icn.exe";
+        }
+
         // O Synaptics deixa "._cache_<nome>.exe" (copia oculta do original) ao lado do infectado.
         static void TratarCaches(List<string> caches)
         {
@@ -179,7 +207,14 @@ namespace AntiSynaptics
                 Resultado rc = Motor.AnalisarArquivo(c);
                 if (rc.Tipo != TipoArquivo.Limpo) continue; // ja tratado pela varredura normal
                 string st, det;
-                if (File.Exists(alvo))
+                // Cache de um arquivo com nome do proprio virus (ex.: "._cache_Synaptics.exe"):
+                // nao e programa do usuario; nunca restaurar com esse nome.
+                if (NomeDeVirus(alvo))
+                {
+                    st = Limpar ? ParaQuarentena(c) : "CACHE_DE_VIRUS";
+                    det = "cache de arquivo com nome de virus (" + Path.GetFileName(alvo) + "); nao restaurado";
+                }
+                else if (File.Exists(alvo))
                 {
                     Resultado ra = Motor.AnalisarArquivo(alvo);
                     if (ra.Tipo == TipoArquivo.Limpo || !Limpar)
@@ -253,6 +288,13 @@ namespace AntiSynaptics
                     if (Motor.SubstituirNoReinicio(tmp, p)) { status = "RESTAURA_NO_REINICIO"; detalhe += "; arquivo em uso"; }
                     else throw;
                 }
+            }
+            catch (SoVirusException ex)
+            {
+                // Nao ha programa original dentro: o arquivo inteiro e virus.
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                status = ParaQuarentena(p);
+                detalhe = ex.Message;
             }
             catch (Exception ex)
             {

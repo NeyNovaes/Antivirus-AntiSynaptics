@@ -20,6 +20,7 @@ mkdir dist
 echo Compilando AntiSynaptics.exe ...
 "%CSC%" /nologo /optimize+ /warn:4 /target:exe /platform:anycpu ^
   /win32manifest:src\AntiSynaptics\app.manifest ^
+  /win32icon:assets\AntiSynaptics.ico ^
   /out:dist\AntiSynaptics.exe ^
   /r:System.Management.dll /r:Microsoft.CSharp.dll /r:System.Core.dll ^
   /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll ^

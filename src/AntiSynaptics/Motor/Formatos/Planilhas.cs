@@ -43,6 +43,7 @@ namespace AntiSynaptics
                 {
                     byte[] cab = new byte[4];
                     if (LerTudo(fs, cab, 4) < 4 || cab[0] != 0x50 || cab[1] != 0x4B) { r.Tipo = TipoArquivo.Limpo; return r; }
+                    if (!ZipCompleto(fs)) { r.Tipo = TipoArquivo.Ignorado; r.Detalhe = "planilha incompleta ou corrompida"; return r; }
                     fs.Position = 0;
                     using (ZipArchive z = new ZipArchive(fs, ZipArchiveMode.Read, true))
                     {

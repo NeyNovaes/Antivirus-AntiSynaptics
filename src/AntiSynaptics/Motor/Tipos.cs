@@ -1,6 +1,15 @@
 // AntiSynaptics - tipos de resultado da analise
 namespace AntiSynaptics
 {
+    // Depois de remover as camadas, o que sobrou e apenas o virus (nao ha programa original).
+    public class SoVirusException : System.Exception
+    {
+        public SoVirusException(System.Collections.Generic.List<string> camadas, Resultado r)
+            : base("o arquivo contem apenas virus" + (camadas.Count > 0 ? " (camadas: " + string.Join(" + ", camadas.ToArray()) + " + " + r.Familia + ")" : " (" + r.Familia + ")"))
+        {
+        }
+    }
+
     public enum TipoArquivo
     {
         Limpo = 0,
@@ -17,5 +26,7 @@ namespace AntiSynaptics
         public long OffsetOriginal;
         public long TamanhoOriginal;
         public string Detalhe = "";
+        // Neshta: o original nao e um trecho continuo; precisa ser remontado (ver Familias/Neshta.cs).
+        public bool RemontarNeshta;
     }
 }

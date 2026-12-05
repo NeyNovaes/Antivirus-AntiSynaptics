@@ -64,7 +64,10 @@ $RegexAutomotivo = '(?i)winols|\bevc\b|alientech|ksuite|\bkess|\bktag|ecm ?titan
     'vediamo|dts ?monaco|xentry|\bodis\b|vcds|ross-?tech|autel|maxi ?(sys|ecu|im)|x-?431|launch ?tech|xhorse|vvdi|' +
     'orange ?5|upa[- ]?usb|xprog|carprog|\btango\b|avdi|abrites|ds150|autocom|wurth|techstream|forscan|\binpa\b|\bista\b|' +
     'e-?sys|tunerpro|ecux|j2534|passthru|scanmatik|mongoose|drew ?tech|cardaq|nexiq|vas ?505|godiag|\becu|\bobd|elm ?327|' +
-    'chip ?tun|remap|\btuning|\bdtc\b|eeprom|hex ?editor|hxd|winhex|010 ?editor|ftdi|prolific|ch34[01]|\bwch\b|cp210|silicon ?lab'
+    'chip ?tun|remap|\btuning|\bdtc\b|eeprom|hex ?editor|hxd|winhex|010 ?editor|ftdi|prolific|ch34[01]|\bwch\b|cp210|silicon ?lab|' +
+    'vetronix|bosch|\bvci\b|vci-ident|vciobserver|gm ?mdi|\bmdi\b|gm_mdi|\bjlr\b|\bsdd\b|protocolaccessserver|ford motor|\bids\b|' +
+    'codeserved|xmlregistryd|tdsnetconfig|teradyne|actia|topdon|artidiag|vxdiag|allscanner|\bvcx|bright ?star|facilitador|\bsps\b|' +
+    'flexihub|bitkey|grddrivers|aktiv-soft|cummins|xdecoder|ctz|universalpatcher|xbustrtool|tlcsuite|alphacalc|remochips'
 
 $NomesSistema = 'svchost|explorer|lsass|csrss|winlogon|services|smss|spoolsv|conhost|dllhost|rundll32|taskhostw|' +
     'wininit|lsm|sihost|ctfmon|searchindexer|audiodg|dwm|fontdrvhost|runtimebroker|taskmgr|regsvr32|wmiprvse'
@@ -101,6 +104,22 @@ $FilhosShell = '(?i)^(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr3
 $cacheArq = @{}
 $latin1 = [Text.Encoding]::GetEncoding(28591)
 $padraoMofVb = 'MSVBVM60.DLL'
+# Fim das secoes do PE principal (o Neshta tem exatamente 41.472 bytes de secoes)
+function Get-FimSecoes([byte[]]$b) {
+    try {
+        if ($b.Length -lt 64 -or $b[0] -ne 0x4D -or $b[1] -ne 0x5A) { return -1 }
+        $pe = [BitConverter]::ToInt32($b, 0x3C)
+        if ($pe -lt 4 -or $pe + 24 -gt $b.Length) { return -1 }
+        $n = [BitConverter]::ToUInt16($b, $pe + 6); $opt = [BitConverter]::ToUInt16($b, $pe + 20); $fim = 0
+        for ($s = 0; $s -lt $n; $s++) {
+            $o = $pe + 24 + $opt + 40 * $s
+            if ($o + 24 -gt $b.Length) { break }
+            $f = [BitConverter]::ToUInt32($b, $o + 20) + [BitConverter]::ToUInt32($b, $o + 16)
+            if ($f -gt $fim) { $fim = $f }
+        }
+        return $fim
+    } catch { return -1 }
+}
 $padraoMofTj = $latin1.GetString([Text.Encoding]::Unicode.GetBytes('TJprojMain'))
 # Nomes de recurso do Windows sao gravados como [uint16 tamanho] + texto UTF-16. Exigir o prefixo
 # de tamanho (07 00) evita confundir com programas que apenas CONTEM o texto (ex.: o AntiSynaptics).
@@ -164,12 +183,13 @@ function Get-InfoArquivo([string]$p) {
         $i.Assinatura = "$($s.Status)"
         if ($s.SignerCertificate) { $i.Assinante = $s.SignerCertificate.GetNameInfo('SimpleName', $false) }
         $i.MicrosoftAssinado = ($s.Status -eq 'Valid' -and $i.Assinante -match '(?i)microsoft')
-        # Indicadores estruturais do Mofksys e do Synaptics (le no maximo 64 MB)
-        if ($it.Length -gt 1024 -and $it.Length -lt 64MB -and $p -match '(?i)\.(exe|scr|dll)$') {
+        # Indicadores estruturais do Neshta, Mofksys e Synaptics (le no maximo 64 MB)
+        if ($it.Length -gt 1024 -and $it.Length -lt 64MB -and $p -match '(?i)\.(exe|scr|dll|com)$') {
             try {
                 $bytes = [IO.File]::ReadAllBytes($p)
                 $txt = $latin1.GetString($bytes)
-                if ($txt.IndexOf($padraoMofVb, [StringComparison]::Ordinal) -ge 0 -and $txt.IndexOf($padraoMofTj, [StringComparison]::Ordinal) -ge 0) { $i.Familia = 'Mofksys' }
+                if ((Get-FimSecoes $bytes) -eq 41472 -and $txt.IndexOf('Neshta', 0, [Math]::Min(41472, $txt.Length), [StringComparison]::Ordinal) -ge 0) { $i.Familia = 'Neshta' }
+                elseif ($txt.IndexOf($padraoMofVb, [StringComparison]::Ordinal) -ge 0 -and $txt.IndexOf($padraoMofTj, [StringComparison]::Ordinal) -ge 0) { $i.Familia = 'Mofksys' }
                 elseif ($txt.IndexOf($padraoSynRes, [StringComparison]::Ordinal) -ge 0 -and $txt.IndexOf($padraoSynVer, [StringComparison]::Ordinal) -ge 0) { $i.Familia = 'Synaptics' }
             } catch { }
         }
@@ -354,7 +374,7 @@ $cs = Get-CimInstance Win32_ComputerSystem
 $cpuInfo = Get-CimInstance Win32_Processor | Select-Object -First 1
 $volumes = Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object {
     [pscustomobject]@{ Unidade = $_.DeviceID; Nome = $_.VolumeName; Total_GB = [Math]::Round($_.Size / 1GB, 1)
-        Livre_GB = [Math]::Round($_.FreeSpace / 1GB, 1); Livre_pct = [Math]::Round($_.FreeSpace / [Math]::Max(1, $_.Size) * 100, 1) }
+        Livre_GB = [Math]::Round($_.FreeSpace / 1GB, 1); Livre_pct = [Math]::Round([double]$_.FreeSpace / [Math]::Max(1.0, [double]$_.Size) * 100, 1) }
 }
 $discosFisicos = Get-PhysicalDisk | Select-Object FriendlyName, MediaType, BusType, HealthStatus, OperationalStatus, @{n = 'Tamanho_GB'; e = { [Math]::Round($_.Size / 1GB, 0) } }
 $confiab = Get-PhysicalDisk | Get-StorageReliabilityCounter | Select-Object DeviceId, Temperature, Wear, ReadErrorsTotal, WriteErrorsTotal, PowerOnHours
@@ -441,7 +461,10 @@ function Add-Persistencia([string]$tipo, [string]$local, [string]$nome, [string]
     if ($info -and $info.Existe) { Add-SinaisArquivo $av $info }
     elseif ($alvo) { Add-Sinal $av 1 'arquivo de destino nao existe (entrada orfa)' }
     if ($comando -match $RegexComandoSuspeito) { Add-Sinal $av 4 'comando suspeito' }
-    if ($nome -match '(?i)synaptics pointing device driver') { Add-Sinal $av 10 'entrada do virus Synaptics' }
+    # O virus usa o nome do driver OFICIAL do touchpad (C:\Program Files\Synaptics\SynTP):
+    # so conta se o destino nao for um programa assinado fora das pastas do virus.
+    $driverOficial = $info -and $info.Existe -and $info.Assinatura -eq 'Valid' -and $alvo -notmatch '(?i)\\programdata\\synaptics\\'
+    if ($nome -match '(?i)synaptics pointing device driver' -and -not $driverOficial) { Add-Sinal $av 10 'entrada do virus Synaptics' }
     $auto = ($info -and $info.Automotivo) -or ("$nome $comando" -match $RegexAutomotivo)
     if ($av.Pontos -ge 4 -or $auto) { Get-Hash $info }
     $risco = Get-Risco $av.Pontos
@@ -479,6 +502,17 @@ foreach ($s in $startups) {
         Add-Persistencia 'Pasta Inicializar' $s $_.Name $cmd
     }
 }
+# Associacao dos .exe (o Neshta a sequestra para que todo programa aberto passe por ele)
+$chavesExe = @('HKLM:\SOFTWARE\Classes\exefile\shell\open\command', 'HKLM:\SOFTWARE\WOW6432Node\Classes\exefile\shell\open\command')
+foreach ($rz in $raizesReg) { if ($rz -like '*HKEY_USERS*') { $chavesExe += "$rz\Software\Classes\exefile\shell\open\command" } }
+foreach ($k in $chavesExe) {
+    $v = (Get-ItemProperty -Path $k -Name '(default)' -ErrorAction SilentlyContinue).'(default)'
+    if ($v -and $v.Trim() -ne '"%1" %*') { Add-Persistencia 'Associacao .exe' $k '(padrao)' $v 8 'associacao dos .exe sequestrada (todo programa aberto passa por outro executavel)' }
+}
+# Executaveis .com na pasta do Windows (o Neshta se instala como svchost.com)
+Get-ChildItem -LiteralPath $windir -Filter '*.com' -File -Force | ForEach-Object { Add-Persistencia 'Arquivo .com no Windows' $windir $_.Name $_.FullName 3 'executavel .com na pasta do Windows' }
+foreach ($x in "$windir\directx.sys") { if (Test-Path -LiteralPath $x) { Add-Persistencia 'Arquivo do Neshta' $windir 'directx.sys' $x 6 'arquivo criado pelo Neshta' } }
+
 # Winlogon, IFEO, AppInit_DLLs
 $wl = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
 if ($wl.Shell -and $wl.Shell -notmatch '^\s*explorer\.exe\s*$') { Add-Persistencia 'Winlogon' 'Winlogon\Shell' 'Shell' $wl.Shell 6 'Shell do Windows alterado' }
@@ -642,6 +676,8 @@ foreach ($pv in $pastasVarredura) {
         Select-Object -First 1500 | ForEach-Object {
             if ($recentes.Count -ge 3000) { return }
             if (-not $jaVistos.Add($_.FullName)) { return }
+            # Nao analisar os proprios scripts desta ferramenta (contem os indicadores como texto)
+            if ($_.Name -match '^(Triagem-Seguranca|Diagnostico-Arquivos|Conter-Ameacas|Remover-Updaters|Reparar-Windows)\.ps1$') { return }
             $ehBin = $_.Extension -match '(?i)^\.(exe|dll|scr|com|pif)$'
             $info = if ($ehBin) { Get-InfoArquivo $_.FullName } else { $null }
             if ($ehBin -and $info.MicrosoftAssinado) { return }
