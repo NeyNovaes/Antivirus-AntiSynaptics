@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## Não lançado
+
+### Adicionado
+
+- **Script de triagem** ([scripts/triagem/](scripts/triagem/)), somente leitura, para procurar outras ameaças:
+  - desempenho por processo (CPU, RAM e disco/IO) e saúde dos discos;
+  - processos, inicialização automática, serviços, drivers, WMI, Defender e rede;
+  - investigação detalhada de processos suspeitos e de todos os de risco ALTO;
+  - ferramentas automotivas identificadas automaticamente e marcadas como PRESERVAR;
+  - relatório em `C:\Triagem_<PC>_<data>.txt`.
+
 ## 2.0.0 — 2026-12-05
 
 ### Adicionado

@@ -74,6 +74,25 @@ Nenhum programa é imune a vírus só por software: um vírus com privilégio de
 - **SHA-256 exibido na tela**, para comparar com o `SHA256.txt` da versão publicada.
 - **Nenhum `.exe` analisado é executado.** Os `.zip` são processados só em memória.
 
+## Triagem de outras ameaças
+
+O AntiSynaptics trata duas famílias específicas. Para procurar **outros** programas maliciosos em execução, use o script de triagem em [scripts/triagem/](scripts/triagem/). Ele é **somente leitura**: não altera, não finaliza e não apaga nada.
+
+1. Dê dois cliques em `Executar-Triagem.cmd` e aceite o pedido de administrador.
+2. Se quiser a investigação detalhada de um processo suspeito, digite o nome dele (ex.: `Windows.exe`).
+3. O relatório fica em `C:\Triagem_<PC>_<data>.txt`. Os detalhes ficam na pasta e no `.zip` de mesmo nome.
+
+O que a triagem analisa:
+
+- **Desempenho:** CPU, RAM e disco, por processo e do sistema, e a saúde dos discos.
+- **Processos:** assinatura, local de execução, nomes que imitam o Windows, comandos ocultos, conexões externas e portas de mineração.
+- **Inicialização automática:** Run, pasta Inicializar, tarefas agendadas, serviços, drivers, Winlogon, IFEO e WMI.
+- **Defender e rede:** exclusões e detecções do Windows Defender, DNS, arquivo hosts e proxy.
+- **Arquivos recentes** em pastas de usuário.
+- **Investigação detalhada:** origem do download, quem iniciou o processo, DLLs carregadas, hashes e primeira execução.
+
+**Ferramentas automotivas** (WinOLS, KESS/KTAG, PCMFlash, Autotuner, interfaces J2534, drivers FTDI/CH340 etc.) são identificadas automaticamente e marcadas como **PRESERVAR**.
+
 ## Compilar
 
 Não precisa de Visual Studio, SDK nem internet: o compilador C# do .NET Framework já vem no Windows.
@@ -118,6 +137,7 @@ src/AntiSynaptics/
     Formatos/             FormatoPe.cs, Planilhas.cs, Zip.cs
     Sistema/              ArquivosSistema.cs, Assinatura.cs (WinVerifyTrust)
 tests/AntiSynaptics.Tests/Testes.cs
+scripts/triagem/          triagem de outras ameacas (PowerShell, somente leitura)
 docs/                     documentacao dos virus, LEIA-ME do usuario, arquitetura
 amostras/                 amostras locais para testes (ignoradas pelo git)
 ```

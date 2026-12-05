@@ -23,3 +23,6 @@ Quarentena/
 *.suo
 Thumbs.db
 desktop.ini
+
+# Pacotes gerados para copiar em pendrive
+scripts/*.zip
