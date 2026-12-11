@@ -181,7 +181,7 @@ amostras/                 amostras locais para testes (ignoradas pelo git)
 legado/python/            primeira versao, em Python (referencia; substituida por esta)
 ```
 
-Detalhes e o passo a passo para adicionar uma nova família de vírus estão em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+Detalhes e o passo a passo para adicionar uma nova família de vírus estão em [docs/ARQUITETURA.md](docs/ARQUITETURA.md). O plano de evolução está em [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Aviso
 
