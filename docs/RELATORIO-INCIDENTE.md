@@ -206,3 +206,21 @@ O agente tinha se regravado minutos antes da varredura, o que mostra que estava 
 
 - AntiSynaptics 3.5: remoção do agente (tarefas → processo → arquivos → "Programas e Recursos" → firewall), quarentena de `.hta` de phishing e opção [5] de investigação.
 - Script de investigação: leitura do `connection_trace.txt` do AnyDesk (UTF-16 sem BOM), separação do ID do próprio PC e `.hta` em Downloads como risco ALTO.
+
+---
+
+# PC de assistência técnica com suporte remoto (11/12/2026)
+
+AntiSynaptics 3.5 (opção [2]) e investigação de fraude (opção [5]) rodados a distância, pelo suporte remoto, a partir da cópia protegida na pasta compartilhada.
+
+## Resultado
+
+- **Nitol:** dois `lpk.dll` falsos em backups de alinhadores 3D, dentro de uma pasta de arquivos compartilhados. Removidos. O PC já tinha tido Synaptics (limpo antes com a versão em Python, pelo histórico do PowerShell).
+- **Fraude bancária:** nada encontrado. AnyDesk e TeamViewer instalados e usados para suporte; última conexão de entrada pelo AnyDesk em 22/08/2025 e pelo TeamViewer em 14 e 15/09/2026. Nenhuma extensão de navegador fora da loja, `hosts` limpo, nenhum proxy.
+- **Antivírus:** Avast Free ativo (por isso o Defender desligado) e Malwarebytes instalado.
+
+## Correções que o caso gerou
+
+- **Quarentena com caminhos longos:** os dois `lpk.dll` saíram como "APAGADO" porque, dentro da quarentena, o caminho passava de 300 caracteres. Corrigido (nome curto + índice).
+- **Falsos alarmes da investigação:** Defender desligado com outro antivírus ativo, proxy do WinHTTP, drivers `\SystemRoot`, atalho de MSI, AnyDesk de 0 bytes e `.js` de projetos em subpastas de Downloads.
+- **Alpemix** (ferramenta turca de acesso remoto, usada aqui pelo próprio técnico) entrou na lista de ferramentas reconhecidas, junto com Getscreen, RemotePC, Tactical RMM e a Assistência Rápida do Windows.

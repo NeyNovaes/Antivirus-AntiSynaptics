@@ -4,6 +4,19 @@
 
 ### Corrigido
 
+- **Quarentena apagava arquivos em caminhos longos.** Num PC atendido, dois `lpk.dll` do Nitol em backups de alinhadores (caminhos de 253 e 258 caracteres) viraram "APAGADO": dentro da quarentena o caminho passava de 300 caracteres e a cópia falhava. Agora caminhos longos vão para `Quarentena\<data>\caminhos_longos\` com nome curto e o original anotado em `indice.txt`; se mover falhar, copia e apaga; só apaga sem cópia se a cópia for impossível, e diz isso no status.
+- **Investigação de fraude, falsos alarmes vistos em casos reais:**
+  - "Defender desligado" quando outro antivírus (Avast, AVG...) está ativo, o que é normal; agora consulta a Central de Segurança do Windows;
+  - proxy do WinHTTP acusado sem proxy configurado;
+  - drivers do Windows (`\SystemRoot\...`, `system32\...`, `\??\...`) e o driver do Defender tratados como "pasta gravável";
+  - atalho de programa instalado por MSI (ícone em `C:\Windows\Installer\{GUID}\`);
+  - ferramenta remota com 0 bytes (cópia que não terminou) como "sem assinatura";
+  - `.js` de projetos dentro de subpastas de Downloads como "anexo de phishing" (agora só scripts soltos na raiz de Downloads/Área de Trabalho).
+
+### Adicionado
+
+- Investigação de fraude: mais ferramentas de acesso remoto reconhecidas: **Alpemix**, Getscreen, RemotePC, Tactical RMM e a Assistência Rápida do Windows.
+
 - **Opção [3] não recuperava arquivos que o Defender chama de `Asruex` ou `Floxif`.** Em algumas máquinas o Defender dá esses nomes ao Synaptics: nos PCs atendidos, 7 arquivos detectados como `Trojan:Win32/Asruex.A` (entre eles um AnyDesk, que voltou com a assinatura válida) e o `3DSetup.exe` (`Floxif`) eram Synaptics. A opção [3] passa a buscar esses nomes também; só recupera o que tiver uma família conhecida por dentro.
 
 ### Adicionado

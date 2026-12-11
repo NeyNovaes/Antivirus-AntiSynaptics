@@ -82,7 +82,8 @@ foreach ($p in $PerfisUsuario) {
 foreach ($s in "$env:ProgramData", "$env:SystemDrive\Users\Public", "$windir\Temp") { $PastasGravaveis.Add($s) }
 
 function Test-Gravavel([string]$p) {
-    if (-not $p -or -not [IO.Path]::IsPathRooted($p)) { return $false }
+    if (-not $p -or -not [IO.Path]::IsPathRooted($p) -or $p -match '^\\(?!\\)') { return $false }
+    if ($p.StartsWith("$env:ProgramData\Microsoft\Windows Defender\", [StringComparison]::OrdinalIgnoreCase)) { return $false }
     foreach ($g in $PastasGravaveis) { if ($p.StartsWith($g + '\', [StringComparison]::OrdinalIgnoreCase)) { return $true } }
     # pastas criadas direto na raiz do disco (ex.: C:\abc\programa.exe)
     $raiz = [IO.Path]::GetPathRoot($p)
@@ -114,8 +115,11 @@ foreach ($d in "$windir\System32", "$windir\SysWOW64") { foreach ($f in [IO.Dire
 function Get-CaminhoDoComando([string]$cmd) {
     if ([string]::IsNullOrWhiteSpace($cmd)) { return $null }
     $c = [Environment]::ExpandEnvironmentVariables($cmd.Trim())
+    # Drivers e servicos do Windows: "\SystemRoot\...", "\??\C:\..." e "system32\..." (relativo)
+    $c = $c -replace '^(?i)\\SystemRoot\\', ($windir + '\') -replace '^\\\?\?\\', ''
+    if ($c -match '^(?i)system32\\') { $c = Join-Path $windir $c }
     if ($c.StartsWith('"')) { $f = $c.IndexOf('"', 1); if ($f -gt 1) { return $c.Substring(1, $f - 1) } }
-    $m = [regex]::Match($c, '^(.+?\.(exe|scr|com|pif|bat|cmd|vbs|js|jse|wsf|hta|ps1|dll|msi))(\s|,|$)', 'IgnoreCase')
+    $m = [regex]::Match($c, '^(.+?\.(exe|scr|com|pif|bat|cmd|vbs|js|jse|wsf|hta|ps1|dll|msi|sys|drv))(\s|,|$)', 'IgnoreCase')
     if ($m.Success) { return $m.Groups[1].Value }
     return ($c -split '\s+')[0]
 }
@@ -243,6 +247,11 @@ $Remotos = [ordered]@{
     'Chrome Remote Desktop' = 'remoting_host|chrome remote desktop'
     'HopToDesk'          = 'hoptodesk'
     'Iperius Remote'     = 'iperiusremote'
+    'Alpemix'            = 'alpemix'
+    'Getscreen'          = 'getscreen'
+    'RemotePC'           = 'remotepc'
+    'Tactical RMM'       = 'tacticalrmm|tacticalagent'
+    'Assistencia Rapida (Windows)' = 'quickassist'
 }
 function Get-Remoto([string]$texto) {
     if (-not $texto) { return $null }
@@ -361,6 +370,7 @@ while ($pilha.Count -gt 0) {
 foreach ($f in $arquivos) {
     if ($extExe -notcontains $f.Extension.ToLowerInvariant()) { continue }
     $rem = Get-Remoto $f.Name
+    if ($rem -and $f.Length -eq 0) { Achado 'Acesso remoto' 'INFO' "$rem portatil VAZIO (0 bytes): $($f.Name)" 'arquivo vazio (copia que nao terminou); nao executa nada' $f.FullName; continue }
     if ($rem) { Achado 'Acesso remoto' 'ALTO' "$rem portatil: $($f.Name)" ("modificado em $($f.LastWriteTime.ToString('dd/MM/yyyy HH:mm')); $(Desc-Ass (Get-Ass $f.FullName))") $f.FullName }
 }
 
@@ -414,6 +424,9 @@ function Avaliar-Persistencia([string]$tipo, [string]$onde, [string]$comando) {
         Achado 'Inicializacao' 'ALTO' "$tipo com comando ofuscado/download" "$onde = $comando" $alvo; return
     }
     if (-not $alvo) { return }
+    # Atalho "anunciado" de MSI: o alvo aparente e so o icone em C:\Windows\Installer\{GUID}\;
+    # o programa real e resolvido pelo Windows Installer.
+    if ($alvo -match '(?i)\\Windows\\Installer\\\{[0-9A-F-]+\}\\') { return }
     $ext = [IO.Path]::GetExtension($alvo).ToLowerInvariant()
     if ($ext -in @('.vbs', '.js', '.jse', '.wsf', '.hta', '.a3x', '.ps1', '.bat', '.cmd')) {
         Achado 'Inicializacao' $(if (Test-Gravavel $alvo) { 'ALTO' } else { 'MEDIO' }) "$tipo executa script $ext" "$onde = $comando" $alvo; return
@@ -521,7 +534,7 @@ foreach ($f in $arquivos) {
         if (Test-LocalMalware $f.FullName) {
             $risco = $(if ($ext -in @('.bat', '.cmd')) { 'MEDIO' } else { 'ALTO' })
             Achado 'Arquivo' $risco "Script $ext em local tipico de malware: $($f.Name)" "modificado em $($f.LastWriteTime.ToString('dd/MM/yyyy HH:mm'))" $f.FullName
-        } elseif ($ext -in @('.hta', '.vbe', '.jse', '.a3x', '.au3') -or ($ext -in @('.vbs', '.js', '.wsf') -and $f.FullName -match '(?i)\\(Downloads|Desktop)\\')) {
+        } elseif ($ext -in @('.hta', '.vbe', '.jse', '.a3x', '.au3') -or ($ext -in @('.vbs', '.js', '.wsf') -and $f.DirectoryName -match '(?i)\\Users\\[^\\]+\\(Downloads|Desktop)$')) {
             # .hta/.vbe/.jse/AutoIt e scripts soltos em Downloads/Desktop: anexo de phishing tipico
             Achado 'Arquivo' 'ALTO' "Script $ext (anexo tipico de phishing): $($f.Name)" "modificado em $($f.LastWriteTime.ToString('dd/MM/yyyy HH:mm')); NAO abra; envie para analise" $f.FullName
         } elseif ($ext -in @('.vbs', '.wsf')) {
@@ -532,6 +545,7 @@ foreach ($f in $arquivos) {
         }
         continue
     }
+    if ($f.Length -eq 0) { continue }   # arquivo vazio: nao executa nada
     $a = Get-Ass $f.FullName -Rapido
     if ($a.Microsoft -and $a.Status -eq 'VALIDA') { continue }
     $listaArq.Add([pscustomobject]@{ Arquivo = $f.FullName; Tamanho = $f.Length; Modificado = $f.LastWriteTime; Assinatura = (Desc-Ass $a) })
@@ -690,8 +704,9 @@ foreach ($r in $raizesReg) {
     if ($is.AutoConfigURL) { Achado 'Interceptacao' 'ALTO' "Proxy automatico (PAC) configurado - $($r.N)" "$($is.AutoConfigURL) - golpe classico: desvia so os sites de banco para uma pagina falsa" }
     if ($is.ProxyEnable -eq 1 -and $is.ProxyServer) { Achado 'Interceptacao' 'ALTO' "Proxy configurado - $($r.N)" "$($is.ProxyServer) (excecoes: $($is.ProxyOverride)); so e normal se a empresa usa proxy" }
 }
-$wh = (netsh winhttp show proxy) -join ' '
-if ($wh -notmatch '(?i)direct access|acesso direto|sem servidor proxy|no proxy') { Achado 'Interceptacao' 'MEDIO' 'Proxy do WinHTTP (servicos do Windows)' ($wh -replace '\s+', ' ') }
+# WinHTTP: so alerta quando ha um servidor proxy configurado (saida vazia ou "acesso direto" = normal)
+$wh = ((netsh winhttp show proxy) -join ' ') -replace '\s+', ' '
+if ($wh -match '(?i)proxy server\(s\)\s*:\s*\S|servidor(es)?\s+proxy\s*:\s*\S') { Achado 'Interceptacao' 'MEDIO' 'Proxy do WinHTTP (servicos do Windows)' $wh }
 $hosts = "$windir\System32\drivers\etc\hosts"
 if (Test-Path $hosts) {
     Copy-Item $hosts (Join-Path $PastaLogs 'hosts.txt') -Force
@@ -732,11 +747,17 @@ foreach ($w in $warsaw) {
 # 8. Windows Defender
 # ===========================================================================
 Etapa '8/10 Windows Defender'
+# Outro antivirus ativo (Avast, AVG, Kaspersky...) desliga o Defender: isso e normal.
+# productState: bits 12-15 = 1 -> protecao em tempo real ligada.
+$outrosAv = @(Get-CimInstance -Namespace root\SecurityCenter2 -ClassName AntiVirusProduct |
+    Where-Object { $_.displayName -notmatch '(?i)Windows Defender|Microsoft Defender' -and ((([int]$_.productState) -shr 12) -band 0xF) -eq 1 } |
+    ForEach-Object { $_.displayName } | Select-Object -Unique)
+if ($outrosAv.Count -gt 0) { Achado 'Defender' 'INFO' "Antivirus ativo: $($outrosAv -join ', ')" 'o Windows desliga o Defender quando outro antivirus esta ativo; isso e normal' }
 $mp = Get-MpComputerStatus
 if ($mp) {
-    if (-not $mp.RealTimeProtectionEnabled) { Achado 'Defender' 'ALTO' 'Protecao em tempo real DESLIGADA' "AMServiceEnabled=$($mp.AMServiceEnabled); AntivirusEnabled=$($mp.AntivirusEnabled)" }
-    if ($mp.AntivirusSignatureLastUpdated -lt $inicio.AddDays(-7)) { Achado 'Defender' 'MEDIO' 'Assinaturas do Defender desatualizadas' "ultima atualizacao: $($mp.AntivirusSignatureLastUpdated)" }
-} else { Achado 'Defender' 'MEDIO' 'Nao foi possivel consultar o Defender' 'pode estar desativado ou substituido por outro antivirus' }
+    if (-not $mp.RealTimeProtectionEnabled -and $outrosAv.Count -eq 0) { Achado 'Defender' 'ALTO' 'Protecao em tempo real DESLIGADA e nenhum outro antivirus ativo' "AMServiceEnabled=$($mp.AMServiceEnabled); AntivirusEnabled=$($mp.AntivirusEnabled)" }
+    if ($outrosAv.Count -eq 0 -and $mp.AntivirusSignatureLastUpdated -and $mp.AntivirusSignatureLastUpdated -lt $inicio.AddDays(-7)) { Achado 'Defender' 'MEDIO' 'Assinaturas do Defender desatualizadas' "ultima atualizacao: $($mp.AntivirusSignatureLastUpdated)" }
+} elseif ($outrosAv.Count -eq 0) { Achado 'Defender' 'ALTO' 'Nenhum antivirus ativo encontrado' 'o Defender nao responde e nao ha outro antivirus registrado no Windows' }
 $pref = Get-MpPreference
 foreach ($x in @($pref.ExclusionPath)) { if ($x -and $x -notmatch '^N/A') { Achado 'Defender' $(if (Test-Gravavel $x) { 'ALTO' } else { 'MEDIO' }) 'Exclusao de pasta no Defender' $x $x } }
 foreach ($x in @($pref.ExclusionProcess)) { if ($x -and $x -notmatch '^N/A') { Achado 'Defender' 'ALTO' 'Exclusao de processo no Defender' $x } }
