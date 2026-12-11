@@ -58,10 +58,46 @@ Só entram famílias **vistas em PCs atendidos** e que **guardam o original** (s
 
 | Item | Detalhe |
 |---|---|
-| Ler a quarentena de outros antivírus | Avast/AVG, Kaspersky, ESET guardam o arquivo infectado em formatos próprios (alguns cifrados). Começar pelo que aparecer nos PCs atendidos; no mínimo, orientar "restaure nesta pasta e use o modo pasta" |
+| Ler a quarentena de outros antivírus | Ver a seção [Quarentena dos principais antivírus](#quarentena-dos-principais-antivírus) logo abaixo |
 | Leitura bloqueada | Orientar uma exclusão **temporária e só do arquivo** quando o antivírus bloquear (`BLOQUEADO_ANTIVIRUS`) e removê-la no fim |
 | Não ser confundido com vírus | Enviar cada release como "falso positivo" à Microsoft e aos fabricantes que os clientes usam |
 | Comparativo | Com as amostras reais, testar em máquina virtual quais antivírus recuperam o original, e documentar |
+
+### Quarentena dos principais antivírus
+
+**Problema:** quando o antivírus do cliente põe o programa infectado inteiro na quarentena, o original continua lá dentro. Hoje a opção [3] só recupera da quarentena do **Windows Defender**. Com Avast, AVG, Kaspersky, Malwarebytes e outros, o técnico precisa restaurar o arquivo à mão, sem saber se ele é recuperável.
+
+**Objetivo:** a opção [3] passa a encontrar a quarentena de cada antivírus instalado, mostrar o que é recuperável (famílias que o AntiSynaptics conhece), recuperar o original e, se possível, devolvê-lo ao local de origem.
+
+**Onde cada um guarda a quarentena** (a confirmar em cada caso real: local e formato mudam entre versões):
+
+| Antivírus | Local típico | Formato | Observação |
+|---|---|---|---|
+| Windows Defender | `C:\ProgramData\Microsoft\Windows Defender\Quarantine` | Cifrado (chave conhecida) | **Já suportado**, via `MpCmdRun -Restore` |
+| Avast | `C:\ProgramData\Avast Software\Avast\chest\` ("Baú de Vírus") | Cifrado (chave conhecida) | Muito comum em PCs domésticos e pequenas empresas no Brasil |
+| AVG | `C:\ProgramData\AVG\Antivirus\chest\` | Mesmo formato do Avast (mesmo fabricante) | Implementar junto com o Avast |
+| Kaspersky | `C:\ProgramData\Kaspersky Lab\AVP*\QB\` (`.klq`) | Cifrado (chave conhecida) | Tem linha de comando própria (`avp.com`) para restaurar |
+| Malwarebytes | `C:\ProgramData\Malwarebytes\MBAMService\Quarantine\` (`.quar` + `.data`) | Cifrado (chave conhecida) | Muito usado como "segunda opinião" junto com outro antivírus |
+| ESET | `C:\ProgramData\ESET\...\Quarantine\` (`.NQF`) | Cifrado (chave conhecida) | |
+| Bitdefender | Pasta `Quarantine` do programa | Formato próprio | |
+| McAfee | `C:\Quarantine` (`.bup`) | Compactado e cifrado (chave conhecida) | Vem instalado em muitos notebooks |
+| Norton / Symantec | Pasta `Quarantine` do programa (`.vbn`) | Cifrado (chave conhecida) | |
+
+**Como implementar, em ordem de preferência:**
+
+1. **Ferramenta do próprio antivírus** (como já é feito com o `MpCmdRun` do Defender): quando o antivírus tiver um comando de restaurar para uma pasta, usar o comando dele. É o caminho mais seguro, porque não depende do formato interno.
+2. **Leitura direta do formato**: para os que não têm comando, ler o arquivo da quarentena **em memória**, decifrar, e só gravar no disco o **original já recuperado**. O arquivo infectado nunca é extraído (isso dispararia o antivírus, como aconteceu na análise do ativador). Usar como referência a documentação pública desses formatos (há pesquisas e ferramentas de resposta a incidentes que já os descrevem).
+3. **Caminho manual guiado**, que já funciona hoje: quando o formato não for suportado, a ferramenta diz ao técnico como restaurar pelo próprio antivírus para uma pasta e usar o **modo pasta** ([4]) nela.
+
+**Cuidados:**
+- Somente leitura sobre a quarentena: nunca apagar nem alterar a quarentena do antivírus. Ela é a cópia de segurança do cliente.
+- Recuperar **só** o que tiver uma família conhecida por dentro e passar na verificação final (`Limpo`), como na opção [3] atual. O resto fica onde está.
+- Não devolver ao local original nada com nome ou caminho de vírus (mesma regra da 3.3 para o Defender).
+- O antivírus pode bloquear a leitura da pasta de quarentena. Prever a exclusão temporária só daquela pasta, removida no fim.
+
+**Ordem sugerida:** Avast e AVG (juntos, mesmo formato), Kaspersky, Malwarebytes, depois ESET, McAfee, Bitdefender e Norton. **Prioridade real = o que aparecer nos PCs atendidos.** Cada antivírus entra com um teste usando uma quarentena real (amostra em zip com senha).
+
+**Pronto quando:** a opção [3] lista, por antivírus, os arquivos da quarentena com a família encontrada e recupera os originais com a assinatura do fabricante válida, testada com pelo menos um caso real de cada antivírus suportado.
 
 ## Fase 5 — Confiança e atualização
 
