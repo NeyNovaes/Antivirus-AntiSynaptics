@@ -16,7 +16,8 @@ namespace AntiSynaptics
 {
     partial class Program
     {
-        const string Versao = "3.5";
+        // Lida do AssemblyInfo.cs (fonte unica): "3.5" para a versao 3.5.0.0
+        static readonly string Versao = Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
         static bool Limpar, RecuperarDefender, IncluirRede, SemPausa;
         static List<string> Caminhos = new List<string>();
         static string Base = Path.Combine(Environment.GetEnvironmentVariable("SystemDrive") + "\\", "AntiSynaptics");
