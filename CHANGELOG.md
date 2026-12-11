@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## Não lançado
+
+### Corrigido
+
+- **Opção [3] não recuperava arquivos que o Defender chama de `Asruex` ou `Floxif`.** Em algumas máquinas o Defender dá esses nomes ao Synaptics: nos PCs atendidos, 7 arquivos detectados como `Trojan:Win32/Asruex.A` (entre eles um AnyDesk, que voltou com a assinatura válida) e o `3DSetup.exe` (`Floxif`) eram Synaptics. A opção [3] passa a buscar esses nomes também; só recupera o que tiver uma família conhecida por dentro.
+
+### Adicionado
+
+- [docs/ROADMAP.md](docs/ROADMAP.md): plano de evolução guiado por casos reais, com o processo para tratar um caso novo.
+
 ## 3.5.0 — 2026-12-11
 
 Resposta a um caso real: num PC usado para acessar o banco, transferências não autorizadas começaram logo após o login. O responsável era um agente de acesso remoto disfarçado de software corporativo.

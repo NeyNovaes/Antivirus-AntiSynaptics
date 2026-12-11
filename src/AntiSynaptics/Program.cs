@@ -28,7 +28,11 @@ namespace AntiSynaptics
         static Dictionary<string, string> CacheClass = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         static readonly HashSet<string> ExtExe = new HashSet<string> { ".exe", ".scr" };
         static readonly HashSet<string> ExtPlanilha = new HashSet<string> { ".xlsm", ".xlsx", ".xltm", ".xls" };
-        static readonly string[] NomesAmeacasDefender = { "Mofksys", "Synaptics", "XRed", "Zegost", "Delf", "Neshta", "AutoRun", "Nitol" };
+        // Nomes que o Defender da as familias tratadas (opcao [3]). O Defender chama o Synaptics de
+        // "Asruex" e "Floxif" em algumas maquinas: nos PCs atendidos, arquivos com esses nomes eram
+        // Synaptics e voltaram com a assinatura original. So sao recuperados os que tiverem uma
+        // familia conhecida por dentro; o resto continua na quarentena do Defender.
+        static readonly string[] NomesAmeacasDefender = { "Mofksys", "Synaptics", "XRed", "Zegost", "Delf", "Neshta", "AutoRun", "Nitol", "Asruex", "Floxif" };
 
         // Pastas onde o Synaptics se instala (tudo dentro delas e do virus).
         static string[] PastasSynaptics
