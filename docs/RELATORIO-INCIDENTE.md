@@ -132,3 +132,42 @@ Registro técnico do caso que deu origem às versões 2.0 a 3.1 do AntiSynaptics
 2. **"Limpo" num detector pode ser outra família.** Comparar com o original assinado foi o que revelou o Neshta e a chave variável.
 3. **Testes com amostras reais em memória** pegaram os casos difíceis sem gravar vírus em disco.
 4. **Assinatura digital válida depois da recuperação** é a prova de que o original voltou idêntico.
+
+---
+
+# Casos atendidos com a versão em Python (26/11 a 27/11/2026)
+
+Antes da unificação (3.4), um outro PC de manutenção foi atendido com a primeira versão da ferramenta, em Python (hoje em [`legado/python/`](../legado/python/)). O que ela tinha e esta não tinha foi incorporado na 3.4.
+
+## Disco D: de um PC de manutenção — Synaptics + Nitol
+
+| Item | Synaptics | Nitol |
+|---|---|---|
+| Executáveis verificados | 294 | — |
+| Infectados | 169 (até 4 camadas, inclusive a variante 2 `.EBSS`) | 82 `lpk.dll` falsos |
+| Recuperados | 169 de 169 | — (não há original) |
+| Compactados contaminados | — | 5 (`.rar` e `.zip`) |
+
+- **Originais idênticos, por quatro métodos:**
+  - comparação com originais limpos do Dropbox (`3DSetup.exe`, `vcredist2008_9.0.30729.exe`, `HomePage.exe`: mesmo SHA-256);
+  - 60 assinaturas digitais válidas (Intel, Realtek, Microsoft, TeamViewer, WinRAR…), nenhuma `HashMismatch`;
+  - comparação com uma cópia limpa já existente no disco;
+  - 161 de 161 hashes esperados, calculados antes da limpeza.
+- **Nitol em compactados:** no `.zip` de 174 MB, os outros 1.118 arquivos ficaram com o mesmo CRC; nos 3 `.rar`, só o `lpk.dll` saiu.
+- **Pendência encontrada na unificação (11/12):** ainda há um `lpk.dll` do Nitol em `D:\DP_WLAN_15025\Atheros\FORCED\5x86\Intermediate\` (SHA-256 `66975B08…`). A 3.4 o detecta; falta rodar a opção [2].
+
+## `MDI_Transceiver_FC EN.exe` — 12 camadas e nenhum original
+
+Três arquivos de um PC (pasta da área de trabalho de um usuário) foram para a quarentena como "worm puro" e o programa não voltou. A análise, só lendo bytes, mostrou:
+
+```
+MDI_Transceiver_FC EN scv.exe (5,6 MB)
+ └ Mofksys → Synaptics → Mofksys → Synaptics → Mofksys      ← = ._cache_ de 26/08 (1,96 MB)
+                                               └ Synaptics → Mofksys → Synaptics
+                                                              └ Mofksys puro (138.448 bytes)
+```
+
+- Os três arquivos terminam no **mesmo núcleo**: o Mofksys puro (`5de6c571…`), sem hospedeiro (trailer com tamanho 0).
+- Até o `._cache_` de agosto já tinha 5 camadas e nada do programa: o original foi perdido **antes de 26/08/2026**. A ferramenta acertou ao não devolver nada; a saída foi baixar o programa de novo.
+- **Formato do trailer do Mofksys** confirmado nas 7 camadas VB6: `[uint32 tamanho do hospedeiro][21 bytes que começam com 10 0E e terminam com B2 8F ..]`.
+- **Persistência observada ao vivo** na máquina: `Windows\Resources\Themes\explorer.exe` e `Windows\Resources\svchost.exe` se vigiando (exclusão com "Acesso negado"), política que desliga o Defender, `Start = 4` em `WinDefend`/`SecurityHealthService`/`wscsvc`, e o `DXPSvc` da Bosch reabrindo o `DXP.exe` infectado. Isso deu origem à fase 0 (contenção) da 3.4.

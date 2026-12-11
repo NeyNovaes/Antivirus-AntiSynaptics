@@ -1,12 +1,24 @@
-ANTISYNAPTICS 2.0 - remove os virus Synaptics e Mofksys e recupera os originais
-=================================================================================
+ANTISYNAPTICS 3.4 - remove os virus Synaptics, Mofksys, Neshta e Nitol
+                    e recupera os programas originais
+======================================================================
 
 O QUE ELE TRATA
   - Synaptics (XRed): programas infectados, ._cache_*.exe, C:\ProgramData\Synaptics,
     planilhas do Excel com a macro do virus, autorun.inf em pendrives e a
     liberacao de macros do Office.
-  - Mofksys (TJprojMain): programas infectados (icone generico, "Project1").
-  - Arquivos infectados pelos dois ao mesmo tempo.
+    Inclui a variante 2 (Synaptics cifrado na secao .EBSS). Planilhas .xls
+    antigas sao so apontadas: abra com as macros desativadas e salve como .xlsx.
+  - Mofksys (TJprojMain): programas infectados (icone generico, "Project1"),
+    os explorer.exe/svchost.exe falsos de C:\Windows\Resources (que se vigiam:
+    a execucao e bloqueada antes de finaliza-los) e o Defender desligado.
+  - Neshta: programas infectados, C:\Windows\svchost.com e a abertura dos
+    .exe sequestrada.
+  - Nitol: lpk.dll falsos ao lado dos programas e dentro de .zip/.rar (o .rar
+    precisa do WinRAR instalado), a carga hrl*.TMP e o servico falso
+    "Distribu... Transaction Coordinator Service".
+  - Arquivos infectados por varios virus ao mesmo tempo (todas as camadas).
+  - Servicos de outros programas que reabrem um .exe infectado (ex.: DXPSvc da
+    Bosch) sao parados durante a limpeza e religados no fim.
   - Arquivos .zip: o zip NUNCA e apagado. Ele e refeito com os programas
     originais regenerados. Se nao for possivel (zip com senha, por exemplo),
     ele e mantido e renomeado para

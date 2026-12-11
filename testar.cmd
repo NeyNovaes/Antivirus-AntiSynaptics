@@ -13,7 +13,7 @@ if not exist "%CSC%" set "CSC=%WINDIR%\Microsoft.NET\Framework\v4.0.30319\csc.ex
 if not exist build mkdir build
 "%CSC%" /nologo /target:exe /out:build\Testes.exe ^
   /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Core.dll ^
-  tests\AntiSynaptics.Tests\Testes.cs /recurse:src\AntiSynaptics\Motor\*.cs
+  /recurse:tests\AntiSynaptics.Tests\*.cs /recurse:src\AntiSynaptics\Motor\*.cs
 if errorlevel 1 (
     echo ERRO na compilacao dos testes.
     exit /b 1

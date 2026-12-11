@@ -1,5 +1,31 @@
 # Histórico de versões
 
+## 3.4.0 — 2026-12-11
+
+Unificação com a versão em Python (`legado/python/`), feita em paralelo num outro PC. Tudo o que só ela tinha passou para cá.
+
+### Adicionado
+
+- **Synaptics V2** (crypter em C++, versão "1.0.0.4"): o Synaptics inteiro fica cifrado na seção `.EBSS` (XOR com o `rand()` do Microsoft C, semente = tamanho da seção, + zlib). Antes, esses arquivos passavam como limpos.
+- **Família Nitol** (`DDoS:Win32/Nitol`):
+  - `lpk.dll` falso (sequestro de DLL) e robô DDoS reconhecidos pelo conteúdo e postos na quarentena; os `lpk.dll`/`usp10.dll` verdadeiros do Windows não são afetados;
+  - a varredura inclui os nomes `lpk.dll`, `usp10.dll` e `hrl*.tmp`, além das extensões de executável;
+  - serviço falso "Distribu… Transaction Coordinator Service" removido;
+  - `lpk.dll` retirado de dentro de `.zip` (o resto do pacote fica igual) e de `.rar`, com o `Rar.exe` do WinRAR. O WinRAR só é usado se estiver limpo e sem `lpk.dll` falso ao lado.
+- **Fase 0, contenção**, antes de finalizar qualquer processo:
+  - **watchdog do Mofksys:** os `explorer.exe`/`svchost.exe` falsos de `%windir%\Resources` se reabrem um ao outro. A execução deles é negada pela ACL (`icacls /deny` para Todos e SISTEMA, pelos SIDs, que funcionam em qualquer idioma do Windows); só então os processos são finalizados e a posse é assumida (`takeown`);
+  - **serviços que reabrem programas infectados** (ex.: `DXPSvc` → `Bosch\DXP\DXP.exe`, GM MDI) são parados durante a limpeza e religados no fim, se o programa ficou limpo.
+- **Serviços dos vírus:** serviços com o executável em `Windows\Resources` ou que são arquivo de vírus são parados e removidos (antes, só tarefas agendadas).
+- **Sabotagem do Defender** tratada pela própria ferramenta: remove só os valores de política que desligam a proteção (o resto pode ser GPO legítima) e volta `Start = 4` ao padrão (`WinDefend` 2, `wscsvc` 2, `SecurityHealthService` 3). O script `Reativar-Defender` continua para o resto.
+- **Office:** `AccessVBOM = 1` também é restaurado (0).
+- **Planilhas:** `.xls` antigas com a macro são detectadas (só relatório: abrir com macros desativadas e salvar como `.xlsx`). Mais marcas da macro (`Sayfa1`, `Dropbox - Error`…; basta encontrar duas).
+- **Testes sintéticos** (`tests/AntiSynaptics.Tests/TestesSinteticos.cs`): rodam sem amostras, inclusive no CI.
+
+### Validado
+
+- Nenhum falso positivo em 32.171 executáveis e DLLs de `System32`, `SysWOW64` e `Program Files`.
+- Um `lpk.dll` do Nitol real (SHA-256 `66975B08…`, 47.104 bytes) foi detectado num disco D:.
+
 ## 3.3.0 — 2026-12-05
 
 ### Corrigido

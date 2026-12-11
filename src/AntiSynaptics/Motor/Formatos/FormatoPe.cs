@@ -13,11 +13,12 @@ namespace AntiSynaptics
 {
     public static partial class Motor
     {
-        class Secao { public long VA, VS, Raw, RS; }
+        class Secao { public string Nome = ""; public long VA, VS, Raw, RS; }
 
         class Pe
         {
             public long FimSecoes, CertOff, CertTam, RsrcRva, RsrcTam;
+            public bool Dll;   // IMAGE_FILE_DLL nas caracteristicas do cabecalho
             public List<Secao> Secoes = new List<Secao>();
         }
 
@@ -51,10 +52,12 @@ namespace AntiSynaptics
             int so = pe + 24 + opt;
             if (so + 40 * nsec > n) return null;
             Pe r = new Pe();
+            r.Dll = (BitConverter.ToUInt16(b, pe + 22) & 0x2000) != 0;
             for (int i = 0; i < nsec; i++)
             {
                 int s = so + 40 * i;
                 Secao sc = new Secao();
+                sc.Nome = Encoding.ASCII.GetString(b, s, 8).TrimEnd('\0');
                 sc.VS = BitConverter.ToUInt32(b, s + 8);
                 sc.VA = BitConverter.ToUInt32(b, s + 12);
                 sc.RS = BitConverter.ToUInt32(b, s + 16);

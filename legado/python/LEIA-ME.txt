@@ -1,0 +1,64 @@
+AntiSynaptics - remove os virus "Synaptics Pointing Device Driver" e "Nitol" (lpk.dll)
+                e recupera os programas originais
+=========================================================================================
+
+COMO USAR
+  1. De duplo clique em AntiSynaptics.exe e aceite o pedido de Administrador.
+  2. Escolha no menu:
+       1 = So verificar (nao altera nada)
+       2 = Verificar e LIMPAR o computador inteiro (sistema + todos os discos e pendrives)
+       3 = Verificar e LIMPAR apenas uma pasta ou pendrive (arraste a pasta para a janela)
+  3. No fim aparece um resumo e o caminho do relatorio.
+
+  Nao precisa de Python instalado.
+
+O QUE ELE FAZ
+  - Recupera o programa original de dentro de cada .exe infectado (todas as camadas)
+    e coloca no mesmo lugar, com o mesmo nome.
+  - Restaura programas que so existiam como copia oculta "._cache_NOME.exe".
+  - MOFKSYS (Worm:Win32/Mofksys, virus em VB6): tambem desfaz essa camada, inclusive
+    quando ela vem misturada com o Synaptics varias vezes (Mofksys -> Synaptics ->
+    Mofksys ...). Se no fundo nao houver programa original, o arquivo vai para a
+    quarentena como WORM PURO.
+    No sistema: bloqueia a execucao (ACL), finaliza e poe em quarentena os falsos
+    explorer.exe/svchost.exe de C:\Windows\Resources (ali nao existe nenhum .exe
+    legitimo), remove as entradas Run/RunOnce, servicos e tarefas agendadas que
+    apontam para essa pasta, e desfaz a sabotagem do Defender (politicas "Disable..."
+    e Start = 4 em WinDefend, wscsvc e SecurityHealthService; vale apos reiniciar).
+  - Servicos de outros programas que reabrem um .exe infectado (ex.: DXPSvc da Bosch)
+    sao parados durante a limpeza e religados no fim, se o programa ficou limpo.
+  - Finaliza o processo do virus, remove C:\ProgramData\Synaptics, a entrada
+    "Synaptics Pointing Device Driver" da inicializacao, autorun.inf de pendrives
+    e as macros do virus em planilhas Excel.
+  - NITOL (lpk.dll): coloca em quarentena os lpk.dll falsos (ocultos, ao lado de
+    executaveis), a carga hrl*.TMP e o executavel do servico falso
+    "Distribu??? Transaction Coordinator Service", e remove esse servico.
+    Tambem tira o lpk.dll de dentro de arquivos .zip e .rar (os demais arquivos
+    internos ficam intactos). Para .rar e preciso ter o WinRAR instalado.
+  - Detecta pelo CONTEUDO, nunca pelo nome: o driver verdadeiro de touchpad
+    Synaptics, o lpk.dll verdadeiro do Windows e o servico legitimo
+    "Coordenador de transacoes distribuidas" (MSDTC) nao sao afetados.
+
+QUARENTENA (nada e apagado)
+  Tudo que for substituido ou removido vai para  <disco>:\Quarentena_Synaptics\<data>\
+  com a extensao .virus. Depois de testar os programas, essa pasta pode ser apagada.
+
+CUIDADOS
+  - O virus infecta QUALQUER .exe, inclusive este. O AntiSynaptics confere a si mesmo
+    ao abrir e avisa se tiver sido infectado. Mesmo assim, guarde uma copia original
+    e confira o SHA256 antes de usar em um PC suspeito:
+        PowerShell:  Get-FileHash .\AntiSynaptics.exe
+        SHA256 correto: 1AF2FA40AD57A708137202904586A3D311A2D1D2AC3659257F1730BF6B549698
+    Se um dia voce atualizar a ferramenta, este valor muda.
+  - Se aparecer [BLOQUEADO PELO ANTIVIRUS], o Windows Defender removeu o arquivo
+    infectado antes que o original fosse recuperado. Restaure-o pela quarentena do
+    Defender (Seguranca do Windows > Historico de protecao) e rode de novo.
+  - Limpe tambem pendrives e os outros PCs que receberam esses arquivos.
+  - Nao abra o AntiSynaptics.exe de dentro de uma pasta que tenha um lpk.dll oculto
+    (em Windows XP/7 isso ativaria o Nitol). Copie-o para uma pasta limpa, ex. C:\AntiSynaptics.
+
+LINHA DE COMANDO (opcional)
+  AntiSynaptics.exe                     so relatorio (sistema + todos os discos)
+  AntiSynaptics.exe --limpar            limpa tudo
+  AntiSynaptics.exe --limpar E:\        limpa so essa pasta/pendrive (+ sistema)
+  AntiSynaptics.exe --sem-sistema ...   nao mexe em processos/registro/ProgramData

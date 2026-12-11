@@ -28,5 +28,7 @@ namespace AntiSynaptics
         public string Detalhe = "";
         // Neshta: o original nao e um trecho continuo; precisa ser remontado (ver Familias/Neshta.cs).
         public bool RemontarNeshta;
+        // Synaptics V2: o original e o V1 decifrado e descomprimido da secao .EBSS (ver Familias/SynapticsV2.cs).
+        public bool RemontarSynapticsV2;
     }
 }

@@ -26,3 +26,7 @@ desktop.ini
 
 # Pacotes gerados para copiar em pendrive
 scripts/*.zip
+
+# Python (versao legada)
+__pycache__/
+*.pyc

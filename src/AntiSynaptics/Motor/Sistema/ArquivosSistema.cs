@@ -14,7 +14,8 @@ namespace AntiSynaptics
     public static partial class Motor
     {
 
-        // Lista arquivos com as extensoes dadas, recursivamente, ignorando links/junctions.
+        // Lista arquivos com as extensoes dadas (e os nomes usados pelo Nitol: lpk.dll, usp10.dll,
+        // hrl*.tmp), recursivamente, ignorando links/junctions.
         public static List<string> ListarArquivos(string raiz, IList<string> ignorar, ICollection<string> extensoes)
         {
             List<string> res = new List<string>();
@@ -30,7 +31,7 @@ namespace AntiSynaptics
                 try
                 {
                     foreach (string f in Directory.GetFiles(d))
-                        if (extensoes.Contains(Path.GetExtension(f).ToLowerInvariant())) res.Add(f);
+                        if (extensoes.Contains(Path.GetExtension(f).ToLowerInvariant()) || NomeNitol(f)) res.Add(f);
                 }
                 catch { }
                 try

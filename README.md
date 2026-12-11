@@ -2,13 +2,13 @@
 
 # AntiSynaptics
 
-Ferramenta para Windows que **remove os vírus Synaptics, Mofksys e Neshta e recupera os programas e planilhas originais**, em vez de apagá-los.
+Ferramenta para Windows que **remove os vírus Synaptics, Mofksys, Neshta e Nitol e recupera os programas e planilhas originais**, em vez de apagá-los.
 
-Os dois vírus se escondem dentro de executáveis legítimos. O programa original continua inteiro dentro do arquivo infectado. O AntiSynaptics localiza esse original, recorta-o byte a byte e devolve ao lugar. A assinatura digital do fabricante volta a ser válida.
+Os vírus se escondem dentro de executáveis legítimos. O programa original continua inteiro dentro do arquivo infectado. O AntiSynaptics localiza esse original, recorta-o byte a byte e devolve ao lugar. A assinatura digital do fabricante volta a ser válida.
 
 - **Executável único**, sem instalação, roda com dois cliques (Windows 7 a 11, .NET Framework 4.5+).
 - **Recupera em vez de apagar:** programas `.exe`, planilhas do Excel e arquivos `.zip`.
-- **Trata infecções em camadas**, quando o mesmo arquivo foi infectado pelos dois vírus.
+- **Trata infecções em camadas**, quando o mesmo arquivo foi infectado por vários vírus (já vistas 23 camadas).
 - **Somente leitura sobre o que analisa:** nunca executa os arquivos verificados.
 - **Protege a si mesma:** recusa-se a rodar se a própria cópia tiver sido adulterada.
 
@@ -18,9 +18,11 @@ Os dois vírus se escondem dentro de executáveis legítimos. O programa origina
 
 | Família | Como infecta | Como o AntiSynaptics recupera |
 |---|---|---|
-| **Synaptics** (XRed) | Guarda o programa original como recurso `EXERESX` dentro do vírus. Usa a pasta `C:\ProgramData\Synaptics`, cria `._cache_*.exe` e infecta planilhas com uma macro. | Extrai o recurso `EXERESX`. Remove a macro e converte a planilha para `.xlsx`. |
+| **Synaptics** (XRed) | Guarda o programa original como recurso `EXERESX` dentro do vírus. Usa a pasta `C:\ProgramData\Synaptics`, cria `._cache_*.exe` e infecta planilhas com uma macro. | Extrai o recurso `EXERESX`. Remove a macro e converte a planilha para `.xlsx` (`.xls` antigo: só detecta). |
+| **Synaptics V2** (crypter C++) | Guarda um Synaptics inteiro, cifrado e comprimido, na seção `.EBSS`. | Decifra (XOR com o `rand()` do MSVC, semente = tamanho da seção) e descomprime; depois trata o Synaptics de dentro. |
 | **Neshta** (2005, 41.472 bytes) | Sobrescreve o início do programa e guarda esses bytes no fim, com os primeiros 1.000 cifrados. Também sequestra a abertura de todos os `.exe` via `C:\Windows\svchost.com`. Infecta inclusive `C:\Program Files (x86)` (Edge, WebView2, ferramentas automotivas). | Decifra (XOR com a sequência `Random(255)` do Delphi, com a semente lida no byte 1234 do original) e remonta o original. Corrige a associação dos `.exe` antes de remover o `svchost.com`. |
-| **Mofksys** (`TJprojMain`) | Coloca um stub em Visual Basic 6 na frente do original e anota o tamanho dele no final do arquivo. | Localiza o executável embutido e usa o tamanho anotado; se ele faltar, usa a assinatura digital. |
+| **Mofksys** (`TJprojMain`) | Coloca um stub em Visual Basic 6 na frente do original e anota o tamanho dele no final do arquivo. Instala `explorer.exe`/`svchost.exe` falsos em `C:\Windows\Resources`, que se vigiam, e desliga o Defender. | Localiza o executável embutido e usa o tamanho anotado; se ele faltar, usa a assinatura digital. Bloqueia a execução pela ACL antes de finalizar os processos do watchdog. |
+| **Nitol** (`DDoS:Win32/Nitol`) | Não infecta programas: coloca um `lpk.dll` falso ao lado deles (sequestro de DLL), instala o serviço falso "Distribu… Transaction Coordinator Service" e enfia o `lpk.dll` em `.rar` e `.zip`. | Põe na quarentena o `lpk.dll`, a carga `hrl*.TMP` e o executável do serviço, e remove o serviço. Tira o `lpk.dll` de dentro de `.zip` e `.rar` (este com o WinRAR do PC). |
 
 ## Como usar
 
@@ -49,16 +51,25 @@ AntiSynaptics.exe [/verificar | /limpar] [/defender] [/rede] [/caminho PASTA ...
 
 ### O que a limpeza faz
 
-1. **Processos:** finaliza processos de executáveis infectados e do vírus.
+0. **Contenção:**
+   - para os serviços de outros programas que reabrem um `.exe` infectado (ex.: `DXPSvc` da Bosch); eles são religados no fim, se o programa ficou limpo;
+   - desarma o watchdog do Mofksys: nega a execução pela ACL, finaliza os processos de `%windir%\Resources` e assume a posse dos arquivos.
+1. **Processos:** finaliza processos de executáveis infectados e dos vírus.
 2. **Inicialização e configurações:**
-   - remove entradas Run/RunOnce, Winlogon e tarefas agendadas que apontam para os vírus;
-   - restaura a proteção de macros do Office (`VBAWarnings`).
+   - remove entradas Run/RunOnce, Winlogon, serviços e tarefas agendadas que apontam para os vírus, inclusive o serviço falso do Nitol;
+   - corrige a associação dos `.exe` sequestrada pelo Neshta;
+   - desfaz a sabotagem do Defender: apaga só os valores de política que desligam a proteção e volta o `Start` de `WinDefend`, `wscsvc` e `SecurityHealthService` ao padrão;
+   - restaura a proteção de macros do Office (`VBAWarnings` e `AccessVBOM`).
 3. **Arquivos dos vírus:**
    - `C:\ProgramData\Synaptics` e `%TEMP%\~$cache1`;
-   - executáveis em `%windir%\Resources`.
+   - executáveis em `%windir%\Resources`;
+   - `svchost.com` e demais arquivos do Neshta;
+   - carga `hrl*.TMP` do Nitol.
 4. **Varredura de todos os discos e pendrives:**
    - **`.exe`:** o original é regenerado;
    - **planilhas:** a macro é removida;
+   - **`lpk.dll` falso (Nitol):** vai para a quarentena;
+   - **`.rar`:** só o `lpk.dll` do Nitol é retirado, com o `Rar.exe` do WinRAR (conferido antes: um WinRAR infectado não é usado);
    - **`.zip`:** o zip é refeito com os originais, inclusive zip dentro de zip. **Ele nunca é apagado.** Se não puder ser limpo, é renomeado com o aviso `[CUIDADO - CONTEM VIRUS - use o AntiSynaptics]`;
    - **`._cache_`:** os arquivos que o Synaptics deixa são tratados;
    - **`autorun.inf`:** os maliciosos são removidos.
@@ -82,7 +93,7 @@ Nenhum programa é imune a vírus só por software: um vírus com privilégio de
 
 ## Triagem de outras ameaças
 
-O AntiSynaptics trata duas famílias específicas. Para procurar **outros** programas maliciosos em execução, use o script de triagem em [scripts/triagem/](scripts/triagem/). Ele é **somente leitura**: não altera, não finaliza e não apaga nada.
+O AntiSynaptics trata quatro famílias específicas. Para procurar **outros** programas maliciosos em execução, use o script de triagem em [scripts/triagem/](scripts/triagem/). Ele é **somente leitura**: não altera, não finaliza e não apaga nada.
 
 1. Dê dois cliques em `Executar-Triagem.cmd` e aceite o pedido de administrador.
 2. Se quiser a investigação detalhada de um processo suspeito, digite o nome dele (ex.: `Windows.exe`).
@@ -115,6 +126,7 @@ O código segue o C# 5 para compilar com o `csc.exe` nativo do Windows.
 `testar.cmd` executa:
 
 - os **testes completos**, com as amostras reais em `amostras/`. Elas **não são versionadas**; veja [amostras/README.md](amostras/README.md);
+- os **testes sintéticos**, sempre: arquivos montados em memória com o formato de cada vírus, usando o `notepad.exe` como "programa original";
 - os **testes de arquivos limpos do Windows** (falsos positivos), sempre.
 
 As amostras são lidas de dentro dos `.zip` e processadas **só em memória**. Os testes cobrem:
@@ -122,7 +134,10 @@ As amostras são lidas de dentro dos `.zip` e processadas **só em memória**. O
 - recuperação idêntica, byte a byte, do original assinado pelas duas famílias;
 - arquivo sem o trailer do Mofksys;
 - Synaptics sem original (`Synaptics.exe`);
-- infecção em camadas (Mofksys sobre Synaptics);
+- infecção em camadas (Mofksys sobre Synaptics, Mofksys → V2 → Mofksys);
+- Synaptics V2 (`.EBSS`), Mofksys puro, trailer do Mofksys e programa com dados próprios no fim;
+- Nitol (`lpk.dll` falso e robô), inclusive `lpk.dll` dentro de zip, e os `lpk.dll`/`usp10.dll` verdadeiros do Windows;
+- planilha `.xls` antiga e marcas fracas da macro;
 - planilha com a macro;
 - zip simples, zip composto e zip dentro de zip;
 - ausência de falsos positivos em arquivos do Windows.
@@ -135,11 +150,11 @@ src/AntiSynaptics/
   AutoProtecao.cs         autoverificacao, elevacao, processos
   Classificacao.cs        classificacao e locais suspeitos
   Relatorio.cs            log, relatorio CSV e console
-  Fases/                  1-Processos ... 5-Defender (uma fase por arquivo)
+  Fases/                  0-Contencao, 1-Processos ... 5-Defender (uma fase por arquivo), Rar.cs
   Motor/
     Motor.cs              Analisar(), Desinfetar(): despacho entre familias
     Tipos.cs              TipoArquivo, Resultado
-    Familias/             Neshta.cs, Mofksys.cs, Synaptics.cs (uma familia por arquivo)
+    Familias/             Neshta.cs, Mofksys.cs, SynapticsV2.cs, Synaptics.cs, Nitol.cs (uma por arquivo)
     Formatos/             FormatoPe.cs, Planilhas.cs, Zip.cs
     Sistema/              ArquivosSistema.cs, Assinatura.cs (WinVerifyTrust)
 tests/AntiSynaptics.Tests/Testes.cs
@@ -148,6 +163,7 @@ scripts/gerar-icone.ps1   gera o icone (assets/)
 assets/                   icone do programa
 docs/                     documentacao dos virus, LEIA-ME do usuario, arquitetura
 amostras/                 amostras locais para testes (ignoradas pelo git)
+legado/python/            primeira versao, em Python (referencia; substituida por esta)
 ```
 
 Detalhes e o passo a passo para adicionar uma nova família de vírus estão em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).

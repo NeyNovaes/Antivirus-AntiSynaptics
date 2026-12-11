@@ -16,7 +16,7 @@ namespace AntiSynaptics
 {
     partial class Program
     {
-        const string Versao = "3.3";
+        const string Versao = "3.4";
         static bool Limpar, RecuperarDefender, IncluirRede, SemPausa;
         static List<string> Caminhos = new List<string>();
         static string Base = Path.Combine(Environment.GetEnvironmentVariable("SystemDrive") + "\\", "AntiSynaptics");
@@ -26,8 +26,8 @@ namespace AntiSynaptics
         static List<ItemRelatorio> Relatorio = new List<ItemRelatorio>();
         static Dictionary<string, string> CacheClass = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         static readonly HashSet<string> ExtExe = new HashSet<string> { ".exe", ".scr" };
-        static readonly HashSet<string> ExtPlanilha = new HashSet<string> { ".xlsm", ".xlsx", ".xltm" };
-        static readonly string[] NomesAmeacasDefender = { "Mofksys", "Synaptics", "XRed", "Zegost", "Delf", "Neshta", "AutoRun" };
+        static readonly HashSet<string> ExtPlanilha = new HashSet<string> { ".xlsm", ".xlsx", ".xltm", ".xls" };
+        static readonly string[] NomesAmeacasDefender = { "Mofksys", "Synaptics", "XRed", "Zegost", "Delf", "Neshta", "AutoRun", "Nitol" };
 
         // Pastas onde o Synaptics se instala (tudo dentro delas e do virus).
         static string[] PastasSynaptics
@@ -147,13 +147,22 @@ namespace AntiSynaptics
                 Finalizar();
                 return;
             }
-            FaseProcessos();
-            HashSet<string> componentes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            FasePersistencia(componentes);
-            FaseComponentes(componentes);
-            FaseArquivos();
-            if (RecuperarDefender) FaseDefender();
-            else Log("5/5 Recuperacao da quarentena do Defender: nao solicitada.", ConsoleColor.Cyan);
+            // Contencao: servicos que reabrem programas infectados ficam parados durante a limpeza
+            // e o watchdog do Mofksys e desarmado antes de qualquer processo ser finalizado.
+            Log("0/5 Contencao (servicos que reabrem virus, watchdog do Mofksys)...", ConsoleColor.Cyan);
+            PausarServicosQueReabrem();
+            try
+            {
+                ContencaoMofksys();
+                FaseProcessos();
+                HashSet<string> componentes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                FasePersistencia(componentes);
+                FaseComponentes(componentes);
+                FaseArquivos();
+                if (RecuperarDefender) FaseDefender();
+                else Log("5/5 Recuperacao da quarentena do Defender: nao solicitada.", ConsoleColor.Cyan);
+            }
+            finally { ReligarServicos(); }   // religa mesmo se a varredura for interrompida
             Finalizar();
         }
 
@@ -207,7 +216,7 @@ namespace AntiSynaptics
         static void Cabecalho()
         {
             Cor(ConsoleColor.Cyan, "==============================================================");
-            Cor(ConsoleColor.Cyan, "  AntiSynaptics " + Versao + " - remove Synaptics, Mofksys e Neshta");
+            Cor(ConsoleColor.Cyan, "  AntiSynaptics " + Versao + " - remove Synaptics, Mofksys, Neshta e Nitol");
             Cor(ConsoleColor.Cyan, "  e recupera os programas e planilhas originais");
             Cor(ConsoleColor.Cyan, "==============================================================");
         }

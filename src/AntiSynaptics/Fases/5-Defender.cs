@@ -92,7 +92,7 @@ namespace AntiSynaptics
                     else
                     {
                         Resultado r = planilha ? Motor.AnalisarPlanilha(f) : Motor.AnalisarArquivo(f);
-                        recuperavel = r.Tipo == TipoArquivo.Infectado;
+                        recuperavel = r.Tipo == TipoArquivo.Infectado && r.Familia != Motor.FamiliaXls;
                         motivo = r.Detalhe;
                     }
                     if (!recuperavel)

@@ -77,6 +77,10 @@ namespace AntiSynaptics
                 }
             }
 
+            // Servicos dos virus (Windows\Resources, robo do Nitol) e sabotagem do Defender (Mofksys)
+            VarrerServicos(componentes);
+            VerificarDefenderSabotado();
+
             // Neshta: associacao dos .exe sequestrada (todo programa aberto passa pelo virus)
             VerificarAssociacaoExe(usuarios, componentes);
 
@@ -119,7 +123,8 @@ namespace AntiSynaptics
                 }
             }
 
-            // Office: a macro do Synaptics libera todas as macros (VBAWarnings = 1).
+            // Office: a macro do Synaptics libera todas as macros (VBAWarnings = 1) e o acesso
+            // ao projeto VBA (AccessVBOM = 1), para se copiar para outras planilhas.
             foreach (KeyValuePair<string, RegistryKey> u in usuarios)
             {
                 if (u.Value == null) continue;
@@ -136,17 +141,23 @@ namespace AntiSynaptics
                             if (sec == null) continue;
                             using (sec)
                             {
-                                object v = sec.GetValue("VBAWarnings");
-                                if (v == null || Convert.ToString(v) != "1") continue;
-                                string loc = u.Key + "\\Software\\Microsoft\\Office\\" + ver + "\\" + app + "\\Security\\VBAWarnings";
-                                string st = "DETECTADO";
-                                if (Limpar)
+                                foreach (string nomeV in new[] { "VBAWarnings", "AccessVBOM" })
                                 {
-                                    try { sec.SetValue("VBAWarnings", 2, RegistryValueKind.DWord); st = "RESTAURADO_PADRAO"; }
-                                    catch (Exception ex) { st = "FALHA: " + ex.Message; }
+                                    object v = sec.GetValue(nomeV);
+                                    if (v == null || Convert.ToString(v) != "1") continue;
+                                    int seguro = nomeV == "VBAWarnings" ? 2 : 0;
+                                    string loc = u.Key + "\\Software\\Microsoft\\Office\\" + ver + "\\" + app + "\\Security\\" + nomeV;
+                                    string st = "DETECTADO";
+                                    if (Limpar)
+                                    {
+                                        try { sec.SetValue(nomeV, seguro, RegistryValueKind.DWord); st = "RESTAURADO_PADRAO"; }
+                                        catch (Exception ex) { st = "FALHA: " + ex.Message; }
+                                    }
+                                    string desc = nomeV == "VBAWarnings" ? "todas as macros liberadas sem aviso; padrao = 2 (desabilitar com notificacao)"
+                                                                         : "macros podem alterar o projeto VBA de outras planilhas; padrao = 0";
+                                    Log("  " + loc + " = 1 -> " + st, ConsoleColor.Yellow);
+                                    Add("Registro", loc, st, desc);
                                 }
-                                Log("  " + loc + " = 1 (todas as macros liberadas) -> " + st, ConsoleColor.Yellow);
-                                Add("Registro", loc, st, "macros liberadas sem aviso; padrao = 2 (desabilitar com notificacao)");
                             }
                         }
                     }
