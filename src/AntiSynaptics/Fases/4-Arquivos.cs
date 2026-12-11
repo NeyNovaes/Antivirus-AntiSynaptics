@@ -361,11 +361,29 @@ namespace AntiSynaptics
             }
         }
 
+        // Limite seguro para caminhos (o Windows recusa caminhos de 260+ caracteres).
+        const int MaxCaminhoQuarentena = 240;
+
         static string DestinoQuarentena(string p)
         {
             string rel = p.Replace(":", "");
             if (rel.StartsWith("\\\\")) rel = "UNC\\" + rel.TrimStart('\\');
             string d = Path.Combine(PastaQuarentena, rel.TrimStart('\\') + ".vir");
+            if (d.Length >= MaxCaminhoQuarentena)
+            {
+                // Caminho original muito longo (ex.: backups de alinhadores com 250+ caracteres):
+                // grava com nome curto e anota o caminho original num indice.
+                string id;
+                using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create())
+                    id = BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(p.ToLowerInvariant()))).Replace("-", "").Substring(0, 12);
+                string nome = Path.GetFileName(p);
+                if (nome.Length > 80) nome = nome.Substring(0, 80);
+                string pasta = Path.Combine(PastaQuarentena, "caminhos_longos");
+                Directory.CreateDirectory(pasta);
+                d = Path.Combine(pasta, id + "_" + nome + ".vir");
+                try { File.AppendAllText(Path.Combine(pasta, "indice.txt"), id + "_" + nome + ".vir\t" + p + Environment.NewLine, Encoding.UTF8); } catch { }
+                return d;
+            }
             Directory.CreateDirectory(Path.GetDirectoryName(d));
             return d;
         }
@@ -382,7 +400,17 @@ namespace AntiSynaptics
             }
             catch
             {
-                try { File.Delete(p); return "APAGADO"; }
+                // Nao deu para mover (ex.: arquivo em uso por outro disco/volume): copia e apaga.
+                // So apaga sem copia se a copia for impossivel, e diz isso no status.
+                try
+                {
+                    string d = DestinoQuarentena(p);
+                    File.Copy(p, d, true);
+                    File.Delete(p);
+                    return "REMOVIDO";
+                }
+                catch { }
+                try { File.Delete(p); return "APAGADO (sem copia na quarentena)"; }
                 catch (Exception ex)
                 {
                     if (Motor.SubstituirNoReinicio(p, null)) return "APAGA_NO_REINICIO";
