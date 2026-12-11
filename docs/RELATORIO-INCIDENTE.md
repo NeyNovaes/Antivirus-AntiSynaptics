@@ -171,3 +171,38 @@ MDI_Transceiver_FC EN scv.exe (5,6 MB)
 - Até o `._cache_` de agosto já tinha 5 camadas e nada do programa: o original foi perdido **antes de 26/08/2026**. A ferramenta acertou ao não devolver nada; a saída foi baixar o programa de novo.
 - **Formato do trailer do Mofksys** confirmado nas 7 camadas VB6: `[uint32 tamanho do hospedeiro][21 bytes que começam com 10 0E e terminam com B2 8F ..]`.
 - **Persistência observada ao vivo** na máquina: `Windows\Resources\Themes\explorer.exe` e `Windows\Resources\svchost.exe` se vigiando (exclusão com "Acesso negado"), política que desliga o Defender, `Start = 4` em `WinDefend`/`SecurityHealthService`/`wscsvc`, e o `DXPSvc` da Bosch reabrindo o `DXP.exe` infectado. Isso deu origem à fase 0 (contenção) da 3.4.
+
+---
+
+# Fraude bancária por acesso remoto (11/12/2026) — origem da versão 3.5
+
+Num PC do financeiro, transferências não autorizadas começaram logo depois do login no banco. O único programa suspeito conhecido era o `birdid-sign-plugin.exe`, que rodava em segundo plano.
+
+## O que foi descartado
+
+- **`birdid-sign-plugin.exe`: legítimo.** Assinado pela Soluti (EV, GlobalSign) em 22/07/2025, conteúdo íntegro. Programa em Go do projeto `VaultID/vault-sign-plugin`, só com funções de certificado digital, conexões só para a Soluti e um servidor local. O "inválido" no Windows vem de o certificado ter vencido em 16/09/2025 sem carimbo de tempo.
+- **AnyDesk:** o histórico completo (`connection_trace.txt`) só tinha 3 acessos de entrada, em setembro de 2025.
+
+## O responsável
+
+A investigação (`Investigar-Fraude-Bancaria.ps1`) apontou um agente de acesso remoto sem assinatura, disfarçado de software corporativo:
+
+| Item | Valor |
+|---|---|
+| Programa | "Infra-Sync Enterprise Agent" / "Infra-Sync Enterprise IT" |
+| Executável | `C:\ProgramData\InfraSync\bin\infra-sync-agent.exe -connect-daemon` (SHA-256 `8F85F571…F8F03`) |
+| Instalador | `%TEMP%\IS-Setup-1.0.46-7015.exe`, de 19/11/2026 09:31 (SHA-256 `A86C72C1…9EB72`) |
+| Persistência | Tarefas "InfraSync Agent Maintenance" e "InfraSync Agent Recovery" (reinstala com `-allow-unsigned`) |
+| Servidor | `142.93.132.27:9500`, conectado durante a varredura |
+| Entrada provável | `Downloads\xls-arq-convertido-v92818-1231.hta` |
+
+O agente tinha se regravado minutos antes da varredura, o que mostra que estava ativo. Com ele, o golpista controla o PC e usa a sessão do banco já aberta.
+
+## Achados à parte
+
+- Ativador pirata **AAct** (`C:\Windows\AAct_Tools`, `SppExtComObjHook.dll`, `SppExtComObjPatcher.exe`) com exclusões no Defender. Não causou o golpe, mas enfraquecia a proteção.
+
+## Correções que o caso gerou
+
+- AntiSynaptics 3.5: remoção do agente (tarefas → processo → arquivos → "Programas e Recursos" → firewall), quarentena de `.hta` de phishing e opção [5] de investigação.
+- Script de investigação: leitura do `connection_trace.txt` do AnyDesk (UTF-16 sem BOM), separação do ID do próprio PC e `.hta` em Downloads como risco ALTO.

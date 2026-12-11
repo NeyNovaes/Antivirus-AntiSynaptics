@@ -15,7 +15,9 @@ Program.Main
  ├─ elevacao (UAC)
  └─ Executar()
      ├─ Fase 0  Contencao       pausa servicos que reabrem infectados; watchdog do Mofksys
-     │                          (ACL deny -> finalizar -> takeown)
+     │                          (ACL deny -> finalizar -> takeown); agentes de fraude
+     │                          bancaria (tarefas -> servicos -> processo -> arquivos ->
+     │                          Programas e Recursos -> firewall)
      ├─ Fase 1  Processos       Classificar(exe) -> finaliza infectados e componentes
      ├─ Fase 2  Persistencia    Run/RunOnce, Winlogon, servicos, tarefas agendadas,
      │                          associacao dos .exe, Defender sabotado, VBAWarnings/AccessVBOM
@@ -67,6 +69,10 @@ Ordem das famílias em `Motor.Familias`: Neshta, Mofksys, Synaptics V2, Synaptic
 - Só `Componente`: o Nitol não infecta programas. Só são analisados arquivos de até 256 KB (as amostras têm 47 KB e 39 KB).
 - **`lpk.dll` falso:** DLL com `LpkInitialize` e `LpkTabbedTextOut`, comandos do WinRAR em UTF-16 e dois stubs DOS (carga embutida).
 - **Robô / serviço:** pelo menos 2 de: comandos do WinRAR, "Transaction Coordinator Service" + `StartServiceCtrlDispatcherA`, a requisição DDoS.
+
+### Agentes de acesso remoto (fraude bancária)
+
+[Sistema/AgentesRemotos.cs](../src/AntiSynaptics/Motor/Sistema/AgentesRemotos.cs) não é uma família de vírus: não há original para recuperar. Cada `AgenteRemoto` lista os indicadores da campanha (nome do executável e do instalador, pastas em `%ProgramData%`, nome das tarefas, parâmetros de linha de comando, nome em "Programas e Recursos", SHA-256 e servidores). Para incluir outro agente, acrescente uma entrada em `AgentesRemotos` e os testes em `TestesSinteticos.cs`. Prefira parâmetros de linha de comando e pastas a nomes de arquivo, que mudam a cada vítima.
 
 ## Como adicionar uma nova família
 

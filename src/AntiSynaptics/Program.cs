@@ -16,7 +16,7 @@ namespace AntiSynaptics
 {
     partial class Program
     {
-        const string Versao = "3.4";
+        const string Versao = "3.5";
         static bool Limpar, RecuperarDefender, IncluirRede, SemPausa;
         static List<string> Caminhos = new List<string>();
         static string Base = Path.Combine(Environment.GetEnvironmentVariable("SystemDrive") + "\\", "AntiSynaptics");
@@ -92,12 +92,14 @@ namespace AntiSynaptics
                 Console.WriteLine("  [2] Verificar e LIMPAR o PC inteiro (recupera os programas e planilhas originais)");
                 Console.WriteLine("  [3] Verificar, LIMPAR e recuperar arquivos da quarentena do Windows Defender");
                 Console.WriteLine("  [4] Verificar/limpar SOMENTE uma pasta ou arquivo");
+                Console.WriteLine("  [5] Investigar FRAUDE BANCARIA / roubo de dados (somente leitura)");
                 Console.WriteLine("  [0] Sair");
                 Console.Write("\n  Escolha: ");
                 string op = (Console.ReadLine() ?? "").Trim();
                 if (op == "1") { }
                 else if (op == "2") Limpar = true;
                 else if (op == "3") { Limpar = true; RecuperarDefender = true; }
+                else if (op == "5") { InvestigarFraude(); Pausa(); return 0; }
                 else if (op == "4")
                 {
                     string p = PedirPasta();
@@ -154,6 +156,7 @@ namespace AntiSynaptics
             try
             {
                 ContencaoMofksys();
+                ContencaoAgentesRemotos();   // acesso remoto de fraude bancaria (ex.: InfraSync)
                 FaseProcessos();
                 HashSet<string> componentes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 FasePersistencia(componentes);
@@ -216,7 +219,7 @@ namespace AntiSynaptics
         static void Cabecalho()
         {
             Cor(ConsoleColor.Cyan, "==============================================================");
-            Cor(ConsoleColor.Cyan, "  AntiSynaptics " + Versao + " - remove Synaptics, Mofksys, Neshta e Nitol");
+            Cor(ConsoleColor.Cyan, "  AntiSynaptics " + Versao + " - remove Synaptics, Mofksys, Neshta, Nitol e agentes de fraude");
             Cor(ConsoleColor.Cyan, "  e recupera os programas e planilhas originais");
             Cor(ConsoleColor.Cyan, "==============================================================");
         }
