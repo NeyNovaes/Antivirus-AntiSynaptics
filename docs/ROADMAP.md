@@ -42,7 +42,7 @@ Só entram famílias **vistas em PCs atendidos** e que **guardam o original** (s
 | Candidata | Situação |
 |---|---|
 | ~~Asruex~~ / ~~Floxif~~ | Nos PCs atendidos, eram o próprio **Synaptics** com outro nome no Defender. Já tratado. Se aparecer um Asruex "de verdade" (que também infecta `.doc`/`.pdf`), reabrir |
-| **Cloxer** | Trojan que clica em anúncios, sem original. Não é caso de recuperação: fica com o antivírus |
+| ~~Cloxer~~ | No caso atendido era um **falso positivo**: um dump do `ntdll.dll` do Windows 8.1 feito com o Scylla (x32dbg) numa máquina virtual. O código era idêntico ao original da Microsoft; a seção `.SCY` e o ponto de entrada novo são do Scylla. Um Cloxer real (trojan que clica em anúncios) não tem original e fica com o antivírus |
 | **Sality, Ramnit, Expiro, Virut** | Vírus de arquivo clássicos e comuns em PCs antigos. Mais difíceis (alteram o código do programa). Implementar só se aparecerem, uma de cada vez |
 | **Outros agentes de fraude** | Cada caso novo vira uma entrada em `AgentesRemotos.cs`. Priorizar parâmetros de linha de comando e pastas, que mudam menos que nomes |
 
