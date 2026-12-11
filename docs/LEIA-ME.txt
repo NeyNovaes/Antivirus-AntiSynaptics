@@ -1,4 +1,5 @@
-ANTISYNAPTICS 3.4 - remove os virus Synaptics, Mofksys, Neshta e Nitol
+ANTISYNAPTICS 3.5 - remove os virus Synaptics, Mofksys, Neshta, Nitol e o acesso
+                    remoto usado em fraude bancaria
                     e recupera os programas originais
 ======================================================================
 
@@ -16,6 +17,10 @@ O QUE ELE TRATA
   - Nitol: lpk.dll falsos ao lado dos programas e dentro de .zip/.rar (o .rar
     precisa do WinRAR instalado), a carga hrl*.TMP e o servico falso
     "Distribu... Transaction Coordinator Service".
+  - Acesso remoto de FRAUDE BANCARIA (ex.: "InfraSync Enterprise Agent"): apaga
+    as tarefas que o reinstalam, finaliza o agente, poe os arquivos na
+    quarentena e bloqueia o servidor do golpe no Firewall do Windows.
+    Anexos .hta (ex.: "xls-arq-convertido-....hta") vao para a quarentena.
   - Arquivos infectados por varios virus ao mesmo tempo (todas as camadas).
   - Servicos de outros programas que reabrem um .exe infectado (ex.: DXPSvc da
     Bosch) sao parados durante a limpeza e religados no fim.
@@ -31,10 +36,15 @@ COMO USAR (2 cliques)
        [2] Verificar e LIMPAR - recupera os programas e planilhas originais
        [3] LIMPAR + recuperar o que o Windows Defender ja colocou em quarentena
        [4] Somente uma pasta - cole o caminho ou tecle ENTER e escolha a pasta
+       [5] Investigar FRAUDE BANCARIA - so le e gera relatorio (acesso remoto,
+           programas sem assinatura, extensoes, proxy, hosts...) em C:\Fraude_*
      Atalho: arraste uma pasta ou arquivo SOBRE o icone do AntiSynaptics.exe
      para verificar/limpar somente ela.
   3. Depois de limpar, rode [1] de novo. Se pedir, reinicie e rode de novo.
   4. TROQUE AS SENHAS usadas no computador (o Synaptics captura o teclado).
+  5. Se aparecer "ACESSO REMOTO DE FRAUDE BANCARIA": avise o banco na hora,
+     troque senhas de OUTRO aparelho, guarde a quarentena e o relatorio (prova)
+     e, de preferencia, formate o PC.
 
 ONDE FICAM OS RESULTADOS (no computador atendido)
   C:\AntiSynaptics\Relatorios\<PC>_<data>\relatorio.csv e log.txt

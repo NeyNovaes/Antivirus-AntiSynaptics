@@ -2,7 +2,7 @@
 
 # AntiSynaptics
 
-Ferramenta para Windows que **remove os vírus Synaptics, Mofksys, Neshta e Nitol e recupera os programas e planilhas originais**, em vez de apagá-los.
+Ferramenta para Windows que **remove os vírus Synaptics, Mofksys, Neshta e Nitol e recupera os programas e planilhas originais**, em vez de apagá-los. Também remove o **acesso remoto usado em fraude bancária** (ex.: InfraSync) e investiga PCs onde houve transferências não autorizadas.
 
 Os vírus se escondem dentro de executáveis legítimos. O programa original continua inteiro dentro do arquivo infectado. O AntiSynaptics localiza esse original, recorta-o byte a byte e devolve ao lugar. A assinatura digital do fabricante volta a ser válida.
 
@@ -22,6 +22,7 @@ Os vírus se escondem dentro de executáveis legítimos. O programa original con
 | **Synaptics V2** (crypter C++) | Guarda um Synaptics inteiro, cifrado e comprimido, na seção `.EBSS`. | Decifra (XOR com o `rand()` do MSVC, semente = tamanho da seção) e descomprime; depois trata o Synaptics de dentro. |
 | **Neshta** (2005, 41.472 bytes) | Sobrescreve o início do programa e guarda esses bytes no fim, com os primeiros 1.000 cifrados. Também sequestra a abertura de todos os `.exe` via `C:\Windows\svchost.com`. Infecta inclusive `C:\Program Files (x86)` (Edge, WebView2, ferramentas automotivas). | Decifra (XOR com a sequência `Random(255)` do Delphi, com a semente lida no byte 1234 do original) e remonta o original. Corrige a associação dos `.exe` antes de remover o `svchost.com`. |
 | **Mofksys** (`TJprojMain`) | Coloca um stub em Visual Basic 6 na frente do original e anota o tamanho dele no final do arquivo. Instala `explorer.exe`/`svchost.exe` falsos em `C:\Windows\Resources`, que se vigiam, e desliga o Defender. | Localiza o executável embutido e usa o tamanho anotado; se ele faltar, usa a assinatura digital. Bloqueia a execução pela ACL antes de finalizar os processos do watchdog. |
+| **Agentes de fraude bancária** (ex.: InfraSync) | Programa de acesso remoto disfarçado de "agente corporativo de TI", instalado por um anexo `.hta` de phishing. Tarefas agendadas o reinstalam; ele conecta a um servidor externo e o golpista usa a sessão do banco aberta no PC. | Não há original: por **indicadores** (nome, pasta, tarefas, parâmetros de linha de comando, SHA-256, servidor), apaga as tarefas, finaliza o processo, põe os arquivos na quarentena, remove de "Programas e Recursos" e bloqueia o servidor no firewall. O `.hta` vai para a quarentena. |
 | **Nitol** (`DDoS:Win32/Nitol`) | Não infecta programas: coloca um `lpk.dll` falso ao lado deles (sequestro de DLL), instala o serviço falso "Distribu… Transaction Coordinator Service" e enfia o `lpk.dll` em `.rar` e `.zip`. | Põe na quarentena o `lpk.dll`, a carga `hrl*.TMP` e o executável do serviço, e remove o serviço. Tira o `lpk.dll` de dentro de `.zip` e `.rar` (este com o WinRAR do PC). |
 
 ## Como usar
@@ -37,6 +38,7 @@ Os vírus se escondem dentro de executáveis legítimos. O programa original con
    | **[2] Verificar e limpar** | Recupera os programas, planilhas e zips originais. |
    | **[3] Limpar e recuperar do Defender** | Também desinfeta e devolve arquivos que o Windows Defender já colocou em quarentena. |
    | **[4] Somente uma pasta** | Verifica ou limpa só a pasta ou arquivo escolhido: cole o caminho ou tecle ENTER para escolher numa janela. |
+   | **[5] Investigar fraude bancária** | Somente leitura: roda a [investigação de fraude](#investigação-de-fraude-bancária) e gera o relatório em `C:\Fraude_<PC>_<data>`. |
 
    Atalho: arrastar uma pasta ou arquivo **sobre o ícone** do `AntiSynaptics.exe` abre direto no modo de pasta.
 
@@ -53,7 +55,8 @@ AntiSynaptics.exe [/verificar | /limpar] [/defender] [/rede] [/caminho PASTA ...
 
 0. **Contenção:**
    - para os serviços de outros programas que reabrem um `.exe` infectado (ex.: `DXPSvc` da Bosch); eles são religados no fim, se o programa ficou limpo;
-   - desarma o watchdog do Mofksys: nega a execução pela ACL, finaliza os processos de `%windir%\Resources` e assume a posse dos arquivos.
+   - desarma o watchdog do Mofksys: nega a execução pela ACL, finaliza os processos de `%windir%\Resources` e assume a posse dos arquivos;
+   - remove agentes de acesso remoto de fraude bancária: tarefas primeiro (para não se reinstalarem), depois processo, arquivos, "Programas e Recursos" e bloqueio do servidor no firewall.
 1. **Processos:** finaliza processos de executáveis infectados e dos vírus.
 2. **Inicialização e configurações:**
    - remove entradas Run/RunOnce, Winlogon, serviços e tarefas agendadas que apontam para os vírus, inclusive o serviço falso do Nitol;
@@ -107,6 +110,18 @@ O que a triagem analisa:
 - **Defender e rede:** exclusões e detecções do Windows Defender, DNS, arquivo hosts e proxy.
 - **Arquivos recentes** em pastas de usuário.
 - **Investigação detalhada:** origem do download, quem iniciou o processo, DLLs carregadas, hashes e primeira execução.
+
+### Investigação de fraude bancária
+
+Para o caso "alguém acessou o banco neste PC e logo houve transferências não autorizadas", use `Executar-Investigacao-Fraude.cmd` (também somente leitura, cerca de 1 minuto). Ele procura:
+
+- ferramentas de acesso remoto (AnyDesk, TeamViewer, RustDesk, NetSupport, VNC...) e copia os **logs de conexão** delas (IDs e horários de quem entrou);
+- programas de terceiros **sem assinatura** em execução, com conexão, na inicialização e logo na entrada de AppData/Temp/ProgramData; DLL sem assinatura ao lado de programa assinado (sequestro de DLL);
+- extensões de navegador fora da loja ou forçadas por política, e atalhos com `--load-extension`;
+- proxy/PAC, `hosts` desviando sites de banco, DNS e certificados raiz recentes;
+- Warsaw desligado, Defender desligado ou com exclusões, logons por RDP, contas criadas e histórico do PowerShell.
+
+Relatório em `C:\Fraude_<PC>_<data>\relatorio.txt`, do risco ALTO para o INFO, com os CSVs e os logs copiados.
 
 **Ferramentas automotivas** (WinOLS, KESS/KTAG, PCMFlash, Autotuner, interfaces J2534, drivers FTDI/CH340 etc.) são identificadas automaticamente e marcadas como **PRESERVAR**.
 

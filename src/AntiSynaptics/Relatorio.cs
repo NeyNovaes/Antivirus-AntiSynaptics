@@ -49,6 +49,14 @@ namespace AntiSynaptics
                     Log("Obs.: RESTAURADO = o virus conhecido foi removido. Isso NAO certifica que o programa em si (crack, keygen, " +
                         "instalador sem assinatura) seja confiavel; prefira versoes oficiais.", ConsoleColor.DarkYellow);
             }
+            if (FraudeBancariaDetectada)
+            {
+                Log("!!! ACESSO REMOTO DE FRAUDE BANCARIA ENCONTRADO NESTE PC !!!", ConsoleColor.Red);
+                Log("  1. Avise o banco agora (bloqueio do internet banking, contestacao de transferencias).", ConsoleColor.Red);
+                Log("  2. De OUTRO aparelho: troque senhas do banco, e-mail e certificado digital; revogue o certificado.", ConsoleColor.Red);
+                Log("  3. Guarde a pasta da quarentena e este relatorio: sao prova para o banco e o boletim de ocorrencia.", ConsoleColor.Red);
+                Log("  4. Rode a opcao [5] (investigacao de fraude) e verifique os outros PCs. O mais seguro e formatar.", ConsoleColor.Red);
+            }
             Log("Relatorio: " + csv, ConsoleColor.Cyan);
             if (Limpar) Log("Copias dos infectados (inertes, .vir): " + PastaQuarentena, ConsoleColor.Cyan);
         }

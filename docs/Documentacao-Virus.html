@@ -55,6 +55,7 @@
     <li><a href="#mofksys">Mofksys: como funciona</a></li>
     <li><a href="#neshta">Neshta: como funciona</a></li>
     <li><a href="#nitol">Nitol: como funciona</a></li>
+    <li><a href="#fraude">Fraude bancária por acesso remoto</a></li>
     <li><a href="#fazer">O que fazer se encontrar</a></li>
     <li><a href="#prevencao">Como evitar</a></li>
     <li><a href="#tecnico">Anexo técnico (para a equipe de TI)</a></li>
@@ -225,6 +226,18 @@
 </svg></figure>
 <p>Apagar só o serviço não basta: enquanto houver um <code>lpk.dll</code> falso ao lado de um programa, o ciclo recomeça. O perigo é maior em Windows XP e 7.</p>
 
+<h2 id="fraude">Fraude bancária por acesso remoto</h2>
+<p>Caso real (dezembro de 2026): uma pessoa do financeiro entrou no banco num PC da empresa e, na mesma hora, começaram transferências que ninguém autorizou. O golpista estava <strong>controlando o PC à distância</strong> e usou a sessão do banco já aberta.</p>
+<ol>
+  <li><strong>Entrada:</strong> um anexo <code>.hta</code> com nome de planilha (<code>xls-arq-convertido-....hta</code>) na pasta Downloads. Ao ser aberto, ele instala o agente.</li>
+  <li><strong>Disfarce:</strong> o agente aparece como <em>“Infra-Sync Enterprise Agent”</em>, de <em>“Infra-Sync Enterprise IT”</em>, em <code>C:\ProgramData\InfraSync</code>, sem assinatura digital.</li>
+  <li><strong>Persistência:</strong> duas tarefas agendadas, “InfraSync Agent Maintenance” e “InfraSync Agent <strong>Recovery</strong>”. A segunda reinstala o agente a partir do Temp com o parâmetro <code>-allow-unsigned</code>.</li>
+  <li><strong>Controle:</strong> conexão permanente com <code>142.93.132.27:9500</code> (servidor alugado na nuvem).</li>
+</ol>
+<div class="box red"><p><strong>Se o AntiSynaptics mostrar “ACESSO REMOTO DE FRAUDE BANCARIA”:</strong> desconecte o PC da rede, avise o banco na hora (bloqueio e contestação das transferências), troque as senhas a partir de outro aparelho, guarde a quarentena e o relatório (são prova para o banco e o boletim de ocorrência) e, de preferência, formate o PC.</p></div>
+<p>A opção <strong>[5]</strong> do AntiSynaptics investiga o PC sem alterar nada: ferramentas de acesso remoto e os logs de quem conectou, programas sem assinatura, extensões de navegador, proxy, <code>hosts</code>, certificados e Defender.</p>
+<p class="nota">Ferramentas legítimas de acesso remoto (AnyDesk, TeamViewer, UltraViewer…) também são usadas nesse golpe, geralmente depois de uma ligação de “suporte do banco”. Nunca instale nem aceite conexões de quem ligou dizendo ser do banco.</p>
+
 <h2 id="fazer">7. O que fazer se encontrar</h2>
 <div class="box grn">
   <ol>
@@ -304,6 +317,15 @@
   <li><code>hrl*.TMP</code> nas pastas <code>Temp</code>; serviço “Distribu… Transaction Coordinator Service” com um <code>.exe</code> de 6 letras aleatórias.</li>
   <li><code>lpk.dll</code> dentro de <code>.rar</code> ou <code>.zip</code>.</li>
   <li>Detecção do Windows Defender: <code>DDoS:Win32/Nitol</code>. O servidor de comando não foi identificado.</li>
+</ul>
+
+<h3>Indicadores de comprometimento — fraude bancária (InfraSync)</h3>
+<ul>
+  <li>Arquivos: <code>C:\ProgramData\InfraSync\bin\infra-sync-agent.exe</code> (SHA-256 <code>8f85f57190cce1db7423ab4761f727f7b7f51268a60895e38b03177e9ffd8f03</code>), <code>%TEMP%\IS-Setup-1.0.46-7015.exe</code> (SHA-256 <code>a86c72c148a8f3d30103d02c85f0cdf93ad2c62121c8f58f1bc0b9a539c9eb72</code>), <code>Downloads\xls-arq-convertido-*.hta</code>.</li>
+  <li>Tarefas: <code>\InfraSync Agent Maintenance</code>, <code>\InfraSync Agent Recovery</code> (<code>-verify-agent -installdir ... -allow-unsigned</code>).</li>
+  <li>Processo: <code>infra-sync-agent.exe -connect-daemon -installdir "C:\ProgramData\InfraSync"</code>.</li>
+  <li>Rede: <code>142.93.132.27:9500</code>.</li>
+  <li>“Programas e Recursos”: <em>Infra-Sync Enterprise Agent</em> / <em>Infra-Sync Enterprise IT</em>.</li>
 </ul>
 
 <h3>O que o AntiSynaptics faz</h3>

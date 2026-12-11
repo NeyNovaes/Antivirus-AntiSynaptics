@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## 3.5.0 — 2026-12-11
+
+Resposta a um caso real: num PC usado para acessar o banco, transferências não autorizadas começaram logo após o login. O responsável era um agente de acesso remoto disfarçado de software corporativo.
+
+### Adicionado
+
+- **Agentes de acesso remoto de fraude bancária** (`Motor/Sistema/AgentesRemotos.cs`, `Fases/0-AgentesRemotos.cs`), começando pelo **InfraSync** ("Infra-Sync Enterprise Agent"):
+  - reconhecido por indicadores: executável, instalador `IS-Setup-<versão>-<id>.exe`, pasta `%ProgramData%\InfraSync`, tarefas "InfraSync Agent …", parâmetros `-connect-daemon` e `-verify-agent … -allow-unsigned` (pegam cópias renomeadas), entrada em "Programas e Recursos", SHA-256 e servidor `142.93.132.27`;
+  - limpeza na ordem certa: **tarefas primeiro** (a "Recovery" o reinstalaria), serviços, processo, arquivos para a quarentena, "Programas e Recursos" e **bloqueio do servidor no Firewall do Windows**;
+  - aviso em vermelho no fim, com os passos para banco, senhas e preservação de provas.
+- **Anexos `.hta` de phishing** nas pastas do usuário (Downloads, Área de Trabalho, Documentos, AppData) vão para a quarentena.
+- **Opção [5] do menu:** investigação de fraude bancária, somente leitura.
+- **`scripts/triagem/Investigar-Fraude-Bancaria.ps1`** (e `Executar-Investigacao-Fraude.cmd`), cerca de 40 s: ferramentas de acesso remoto e seus **logs de conexão**, programas de terceiros sem assinatura (em execução, conectados, na inicialização e em AppData/Temp/ProgramData), DLL ao lado de programa assinado, extensões de navegador, atalhos adulterados, proxy/PAC, `hosts`, DNS, certificados raiz, Warsaw, Defender, RDP, contas e histórico do PowerShell.
+
+### Observações
+
+- Sem a amostra do agente, a detecção é por indicadores desta campanha. Quando houver amostra, ela será reforçada com detecção estrutural, como nas outras famílias.
+- O `birdid-sign-plugin.exe` (BirdID/Soluti), inicialmente suspeito, foi analisado e é legítimo.
+
 ## 3.4.0 — 2026-12-11
 
 Unificação com a versão em Python (`legado/python/`), feita em paralelo num outro PC. Tudo o que só ela tinha passou para cá.

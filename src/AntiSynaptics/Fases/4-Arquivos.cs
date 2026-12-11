@@ -42,6 +42,7 @@ namespace AntiSynaptics
             exts.UnionWith(ExtPlanilha);
             exts.Add(".zip");
             exts.Add(".rar");
+            exts.Add(".hta");
             int total = 0, achados = 0;
             foreach (string raiz in raizes)
             {
@@ -72,6 +73,19 @@ namespace AntiSynaptics
                     if (Path.GetExtension(p).Equals(".zip", StringComparison.OrdinalIgnoreCase))
                     {
                         if (ProcessarZip(p)) achados++;
+                        continue;
+                    }
+                    if (Path.GetExtension(p).Equals(".hta", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Anexo de phishing que instala o acesso remoto do golpe (ex.: "xls-arq-convertido-....hta")
+                        if (!Motor.HtaDePhishing(p)) continue;
+                        achados++;
+                        string sh = Limpar ? ParaQuarentena(p) : "HTA_PHISHING";
+                        string dh = "anexo .hta (tipico de phishing que instala acesso remoto)";
+                        try { dh += "; modificado em " + File.GetLastWriteTime(p).ToString("dd/MM/yyyy HH:mm"); } catch { }
+                        LimparLinha();
+                        Log("  " + p + " -> " + sh + " " + dh, ConsoleColor.Red);
+                        Add("Phishing", p, sh, dh);
                         continue;
                     }
                     if (Path.GetExtension(p).Equals(".rar", StringComparison.OrdinalIgnoreCase))

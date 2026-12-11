@@ -204,5 +204,26 @@ partial class Testes
         byte[] xlsm = ZipCom(Item("[Content_Types].xml", Bytes("<Types/>")), Item("xl/vbaProject.bin", Juntar(Bytes("Sayfa1"), new byte[32], Bytes("ALLUSERSPROFILE"))));
         r = Motor.AnalisarPlanilha(new MemoryStream(xlsm));
         Ok(r.Tipo == TipoArquivo.Infectado, ".xlsm com 2 marcas fracas da macro -> detectado");
+
+        // Agentes de acesso remoto de fraude bancaria (indicadores do caso InfraSync)
+        const string pd = @"C:\ProgramData";
+        Ok(Motor.AgentePorCaminho(@"C:\ProgramData\InfraSync\bin\infra-sync-agent.exe", pd) != null, "InfraSync: executavel do agente");
+        Ok(Motor.AgentePorCaminho(@"C:\Users\User\AppData\Local\Temp\IS-Setup-1.0.46-7015.exe", pd) != null, "InfraSync: instalador no Temp");
+        Ok(Motor.AgentePorCaminho(@"C:\ProgramData\InfraSync\config\x.dat", pd) != null, "InfraSync: arquivo na pasta exclusiva");
+        Ok(Motor.AgentePorComando("\"C:\\Temp\\renomeado.exe\" -verify-agent -installdir \"C:\\ProgramData\\X\" -allow-unsigned") != null, "InfraSync: renomeado, reconhecido pelos parametros");
+        Ok(Motor.AgentePorComando("\"C:\\x\\a.exe\" -connect-daemon -installdir \"C:\\ProgramData\\Y\"") != null, "InfraSync: -connect-daemon");
+        Ok(Motor.AgentePorTarefa("InfraSync Agent Recovery") != null && Motor.AgentePorTarefa("InfraSync Agent Maintenance") != null, "InfraSync: tarefas agendadas");
+        Ok(Motor.AgentePorDesinstalacao("Infra-Sync Enterprise Agent", "Infra-Sync Enterprise IT") != null, "InfraSync: Programas e Recursos");
+        Ok(Motor.AgentePorHash("8f85f57190cce1db7423ab4761f727f7b7f51268a60895e38b03177e9ffd8f03") != null, "InfraSync: SHA-256 do agente");
+        Ok(Motor.AgentePorCaminho(@"C:\Program Files\Microsoft OneDrive\OneDriveSetup.exe", pd) == null &&
+           Motor.AgentePorCaminho(@"C:\Users\U\Downloads\ISO-Setup.exe", pd) == null &&
+           Motor.AgentePorCaminho(@"C:\ProgramData\InfraSyncOutro\a.exe", pd) == null &&
+           Motor.AgentePorComando("\"C:\\Program Files\\Google\\Drive\\GoogleDriveFS.exe\" --crash_handler") == null &&
+           Motor.AgentePorTarefa("GoogleUpdateTaskMachineUA") == null &&
+           Motor.AgentePorDesinstalacao("SyncToy 2.1", "Microsoft") == null, "agentes: sem falso positivo em nomes parecidos");
+        Ok(Motor.HtaDePhishing(@"C:\Users\User\Downloads\xls-arq-convertido-v92818-1231.hta") &&
+           Motor.HtaDePhishing(@"C:\Users\User\AppData\Local\Temp\a.hta") &&
+           !Motor.HtaDePhishing(@"C:\Program Files\App\ajuda.hta") && !Motor.HtaDePhishing(@"C:\Users\User\Downloads\nota.html"),
+           ".hta de phishing so nas pastas do usuario");
     }
 }
