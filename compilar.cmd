@@ -22,7 +22,7 @@ echo Compilando AntiSynaptics.exe ...
   /win32manifest:src\AntiSynaptics\app.manifest ^
   /win32icon:assets\AntiSynaptics.ico ^
   /out:dist\AntiSynaptics.exe ^
-  /r:System.Management.dll /r:Microsoft.CSharp.dll /r:System.Core.dll /r:System.Windows.Forms.dll ^
+  /r:System.Management.dll /r:Microsoft.CSharp.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:System.ServiceProcess.dll ^
   /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll ^
   /recurse:src\AntiSynaptics\*.cs
 if errorlevel 1 (

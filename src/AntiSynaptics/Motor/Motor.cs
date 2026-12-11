@@ -45,7 +45,7 @@ namespace AntiSynaptics
 
         // Familias conhecidas, das deteccoes mais especificas para as mais gerais.
         // Para adicionar uma familia: crie Familias/<Nome>.cs e registre aqui (docs/ARQUITETURA.md).
-        static readonly Detector[] Familias = { AnalisarNeshta, AnalisarMofksys, AnalisarSynaptics };
+        static readonly Detector[] Familias = { AnalisarNeshta, AnalisarMofksys, AnalisarSynapticsV2, AnalisarSynaptics, AnalisarNitol };
 
         static FileStream Abrir(string caminho)
         {
@@ -82,6 +82,7 @@ namespace AntiSynaptics
         public static void Extrair(Stream origem, Resultado r, Stream destino)
         {
             if (r.RemontarNeshta) { ExtrairNeshta(origem, destino); return; }
+            if (r.RemontarSynapticsV2) { ExtrairSynapticsV2(origem, destino); return; }
             CopiarTrecho(origem, r.OffsetOriginal, r.TamanhoOriginal, destino);
         }
 

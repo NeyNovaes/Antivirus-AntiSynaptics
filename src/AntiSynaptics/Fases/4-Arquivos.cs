@@ -41,6 +41,7 @@ namespace AntiSynaptics
             HashSet<string> exts = new HashSet<string>(ExtExe);
             exts.UnionWith(ExtPlanilha);
             exts.Add(".zip");
+            exts.Add(".rar");
             int total = 0, achados = 0;
             foreach (string raiz in raizes)
             {
@@ -71,6 +72,11 @@ namespace AntiSynaptics
                     if (Path.GetExtension(p).Equals(".zip", StringComparison.OrdinalIgnoreCase))
                     {
                         if (ProcessarZip(p)) achados++;
+                        continue;
+                    }
+                    if (Path.GetExtension(p).Equals(".rar", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (ProcessarRar(p)) achados++;
                         continue;
                     }
                     bool planilha = ExtPlanilha.Contains(Path.GetExtension(p).ToLowerInvariant());
@@ -308,6 +314,13 @@ namespace AntiSynaptics
         // Planilha: gera .xlsx sem a macro; a infectada vai para a quarentena.
         static void RestaurarPlanilha(string p, out string status, out string detalhe)
         {
+            if (Path.GetExtension(p).Equals(".xls", StringComparison.OrdinalIgnoreCase))
+            {
+                // Formato binario antigo: nao ha como tirar a macro com seguranca sem o Excel.
+                status = "XLS_INFECTADO";
+                detalhe = "abra no Excel com as macros DESATIVADAS e salve como .xlsx; depois apague o .xls";
+                return;
+            }
             string tmp = p + ".antisynaptics.tmp";
             try
             {

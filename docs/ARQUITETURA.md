@@ -14,12 +14,17 @@ Program.Main
  ├─ AutoVerificacao()   a propria copia, o processo pai, o nome ._cache_ e a midia gravavel
  ├─ elevacao (UAC)
  └─ Executar()
+     ├─ Fase 0  Contencao       pausa servicos que reabrem infectados; watchdog do Mofksys
+     │                          (ACL deny -> finalizar -> takeown)
      ├─ Fase 1  Processos       Classificar(exe) -> finaliza infectados e componentes
-     ├─ Fase 2  Persistencia    Run/RunOnce, Winlogon, tarefas agendadas, VBAWarnings
+     ├─ Fase 2  Persistencia    Run/RunOnce, Winlogon, servicos, tarefas agendadas,
+     │                          associacao dos .exe, Defender sabotado, VBAWarnings/AccessVBOM
      ├─ Fase 3  Componentes     pastas e arquivos proprios dos virus -> quarentena
      ├─ Fase 4  Arquivos        .exe/.scr -> Restaurar; planilhas -> RestaurarPlanilha;
-     │                          .zip -> ProcessarZip; ._cache_; autorun.inf
+     │                          .zip -> ProcessarZip; .rar -> ProcessarRar (lpk.dll);
+     │                          lpk.dll/usp10.dll/hrl*.tmp; ._cache_; autorun.inf
      ├─ Fase 5  Defender        opcional: restaura, desinfeta e devolve
+     ├─ ReligarServicos()       (finally) religa os servicos pausados que ficaram limpos
      └─ Finalizar               relatorio.csv + log.txt
 ```
 
@@ -37,6 +42,8 @@ Program.Main
 
 `Desinfetar` e `DesinfetarBytes` repetem *analisar → extrair* até o resultado ser `Limpo`. Assim, infecções em camadas e de famílias diferentes saem uma de cada vez. O resultado precisa ser `Limpo` no final; caso contrário, nada é substituído.
 
+Ordem das famílias em `Motor.Familias`: Neshta, Mofksys, Synaptics V2, Synaptics, Nitol.
+
 ### Como cada família localiza o original
 
 **Synaptics** ([Familias/Synaptics.cs](../src/AntiSynaptics/Motor/Familias/Synaptics.cs))
@@ -51,6 +58,15 @@ Program.Main
   1. trailer do vírus (`uint32` com o tamanho, nos últimos bytes);
   2. fim da tabela de certificados (assinatura digital);
   3. tudo até o fim do arquivo, sinalizado no relatório.
+
+**Synaptics V2** ([Familias/SynapticsV2.cs](../src/AntiSynaptics/Motor/Familias/SynapticsV2.cs))
+- **Identificação:** seção `.EBSS` (ou outro nome fora do padrão) que, decifrada com o `rand()` do MSVC (semente = tamanho virtual ou em disco da seção), começa com um cabeçalho zlib e se descomprime.
+- **Original:** o V1 dentro do resultado: `c = [0x124]` bytes a partir de `0x128 + [0x100] + [0x120]` (alternativa: o stub Delphi `MZP`). Como não é um trecho contínuo, `Extrair` remonta (`RemontarSynapticsV2`). O V1 sai na camada seguinte.
+
+**Nitol** ([Familias/Nitol.cs](../src/AntiSynaptics/Motor/Familias/Nitol.cs))
+- Só `Componente`: o Nitol não infecta programas. Só são analisados arquivos de até 256 KB (as amostras têm 47 KB e 39 KB).
+- **`lpk.dll` falso:** DLL com `LpkInitialize` e `LpkTabbedTextOut`, comandos do WinRAR em UTF-16 e dois stubs DOS (carga embutida).
+- **Robô / serviço:** pelo menos 2 de: comandos do WinRAR, "Transaction Coordinator Service" + `StartServiceCtrlDispatcherA`, a requisição DDoS.
 
 ## Como adicionar uma nova família
 

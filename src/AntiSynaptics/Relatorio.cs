@@ -33,8 +33,8 @@ namespace AntiSynaptics
             Log("------------------------------------------------------------", ConsoleColor.Cyan);
             if (Relatorio.Count == 0)
                 Log(Caminhos.Count > 0
-                    ? "Nenhum sinal de Synaptics, Mofksys ou Neshta nos itens verificados (so a pasta/arquivo escolhido, nao o PC inteiro)."
-                    : "Nenhum sinal de Synaptics, Mofksys ou Neshta encontrado. Computador limpo destes virus.", ConsoleColor.Green);
+                    ? "Nenhum sinal de Synaptics, Mofksys, Neshta ou Nitol nos itens verificados (so a pasta/arquivo escolhido, nao o PC inteiro)."
+                    : "Nenhum sinal de Synaptics, Mofksys, Neshta ou Nitol encontrado. Computador limpo destes virus.", ConsoleColor.Green);
             else
             {
                 foreach (var g in Relatorio.GroupBy(x => x.Fase + " / " + x.Status))

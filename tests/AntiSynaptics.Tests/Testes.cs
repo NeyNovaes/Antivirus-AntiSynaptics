@@ -10,7 +10,7 @@ using System.Text;
 using System.Security.Cryptography;
 using AntiSynaptics;
 
-class Testes
+partial class Testes
 {
     // SHA-256 do AnyDesk 9.8.5 original (assinado pela AnyDesk Software GmbH) contido nas duas amostras.
     const string HashOriginal = "B25C0CBF0BF56431A3F1DF99B7BC3BEA4434533A7B4A93A93A51CCE6C2955790";
@@ -59,6 +59,8 @@ class Testes
         string zipNeshta2 = Path.Combine(pasta, "neshta_amostras2.zip");
         if (File.Exists(zipNeshta2)) TestesNeshtaSementes(zipNeshta2);
         else Console.WriteLine("[PULADO] amostras do Neshta com sementes variadas nao encontradas");
+
+        TestesSinteticos();
 
         Console.WriteLine("--- Arquivos limpos do sistema ---");
         foreach (string p in new[] { @"C:\Windows\notepad.exe", @"C:\Windows\explorer.exe", @"C:\Windows\System32\cmd.exe", @"C:\Windows\regedit.exe" })

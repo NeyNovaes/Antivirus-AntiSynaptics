@@ -86,13 +86,14 @@ namespace AntiSynaptics
                 foreach (ZipArchiveEntry e in z.Entries)
                 {
                     string ext = ExtDe(e.FullName);
-                    if (!ExtRelevanteZip(ext)) continue;
+                    bool nitol = NomeNitol(e.FullName);   // lpk.dll falso enfiado no pacote
+                    if (!ExtRelevanteZip(ext) && !nitol) continue;
                     string nome = prefixo + e.FullName;
                     if (e.Length > MaxEntradaZip) { rz.Ilegiveis.Add(nome + " (grande demais para analisar)"); continue; }
                     byte[] d;
                     try { d = LerEntrada(e); }
                     catch (Exception ex) { rz.Ilegiveis.Add(nome + " (" + ex.Message + ")"); continue; }
-                    if (ExtExe(ext))
+                    if (ExtExe(ext) || nitol)
                     {
                         Resultado r = Analisar(new MemoryStream(d));
                         if (r.Tipo == TipoArquivo.Infectado) rz.Itens.Add(nome + " [" + r.Familia + "]");
@@ -128,7 +129,8 @@ namespace AntiSynaptics
                     string ext = ExtDe(e.FullName);
                     string nome = e.FullName;
                     string rotulo = prefixo + e.FullName;
-                    if (!ExtRelevanteZip(ext))
+                    bool nitol = NomeNitol(e.FullName);
+                    if (!ExtRelevanteZip(ext) && !nitol)
                     {
                         // Itens que nao sao executaveis/planilhas/zip: copia direta, sem carregar
                         // tudo na memoria (calibracoes .bin podem ter varios GB).
@@ -140,7 +142,7 @@ namespace AntiSynaptics
                     }
                     if (e.Length > MaxEntradaZip) throw new InvalidOperationException(rotulo + ": item grande demais para refazer com seguranca");
                     byte[] d = LerEntrada(e); // excecao = zip nao pode ser refeito com seguranca
-                    if (ExtExe(ext))
+                    if (ExtExe(ext) || nitol)
                     {
                         Resultado r = Analisar(new MemoryStream(d));
                         if (r.Tipo == TipoArquivo.Componente)

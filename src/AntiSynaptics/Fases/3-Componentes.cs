@@ -44,7 +44,12 @@ namespace AntiSynaptics
             catch { }
             foreach (string t in temps)
                 if (Directory.Exists(t))
-                    try { foreach (string f in Directory.GetFiles(t, "~$cache1*")) locais.Add(f); } catch { }
+                    try
+                    {
+                        foreach (string f in Directory.GetFiles(t, "~$cache1*")) locais.Add(f);
+                        foreach (string f in Directory.GetFiles(t, "hrl*.tmp")) locais.Add(f);   // carga do Nitol
+                    }
+                    catch { }
 
             // Neshta: %windir%\svchost.com (e outros .com na pasta do Windows), directx.sys,
             // tmp5023.tmp e a pasta 3582-490 nas pastas Temp.

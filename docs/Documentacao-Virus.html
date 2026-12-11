@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vírus Synaptics e Mofksys — o que fazem e como se proteger</title>
+<title>Vírus Synaptics, Mofksys, Neshta e Nitol — o que fazem e como se proteger</title>
 <style>
   :root { --tx:#1d2330; --mut:#5b6475; --bd:#dfe3ea; --bg:#f7f8fa; --red:#b42318; --redbg:#fef3f2; --amb:#9a5b00; --ambbg:#fffaeb; --grn:#067647; --grnbg:#ecfdf3; --acc:#1f4fd1; }
   * { box-sizing:border-box; }
@@ -30,6 +30,7 @@
   nav ol { margin:8px 0 0; padding-left:20px; }
   nav a { color:var(--acc); text-decoration:none; }
   .nota { font-size:14px; color:var(--mut); }
+  figure.diag { margin:16px 0; } figure.diag svg { max-width:100%; height:auto; }
   @media (max-width:700px) { .grid { grid-template-columns:1fr; } }
   @media print { h2 { break-before:auto; } .box, .card, table { break-inside:avoid; } }
 </style>
@@ -37,11 +38,11 @@
 <body>
 <main>
 
-<h1>Vírus Synaptics e Mofksys: o que fazem e como se proteger</h1>
-<p class="sub">Documento interno · dezembro de 2026 · baseado na análise de duas amostras reais encontradas em computadores da empresa (um <code>AnyDesk.exe</code> infectado por cada vírus).</p>
+<h1>Vírus Synaptics, Mofksys, Neshta e Nitol: o que fazem e como se proteger</h1>
+<p class="sub">Documento interno · dezembro de 2026 · baseado em amostras reais de PCs de manutenção e reprogramação automotiva da empresa: <code>AnyDesk.exe</code> infectados, programas com até 23 camadas de vírus, ferramentas automotivas infectadas pelo Neshta e <code>lpk.dll</code> falsos do Nitol.</p>
 
 <div class="box red">
-  <p><strong>Resumo:</strong> os dois vírus se escondem <strong>dentro dos programas</strong> (<code>.exe</code>) que usamos no dia a dia. O programa continua abrindo normalmente, então ninguém percebe. Cada vez que um programa infectado é aberto, o vírus contamina outros programas, pendrives e pastas compartilhadas.</p>
+  <p><strong>Resumo:</strong> o Synaptics, o Mofksys e o Neshta se escondem <strong>dentro dos programas</strong> (<code>.exe</code>) que usamos no dia a dia. O programa continua abrindo normalmente, então ninguém percebe. Cada vez que um programa infectado é aberto, o vírus contamina outros programas, pendrives e pastas compartilhadas.</p>
   <p>O <strong>Synaptics</strong> é o mais grave: além de se espalhar, ele <strong>registra o que é digitado</strong>, pode <strong>enviar dados por e-mail</strong> para os criadores, <strong>baixa outros programas</strong> da internet e contamina <strong>planilhas do Excel</strong>.</p>
 </div>
 
@@ -52,6 +53,8 @@
     <li><a href="#danos">Que danos podem causar</a></li>
     <li><a href="#synaptics">Synaptics: como funciona</a></li>
     <li><a href="#mofksys">Mofksys: como funciona</a></li>
+    <li><a href="#neshta">Neshta: como funciona</a></li>
+    <li><a href="#nitol">Nitol: como funciona</a></li>
     <li><a href="#fazer">O que fazer se encontrar</a></li>
     <li><a href="#prevencao">Como evitar</a></li>
     <li><a href="#tecnico">Anexo técnico (para a equipe de TI)</a></li>
@@ -78,10 +81,29 @@
       <li>Em <em>Propriedades → Detalhes</em>, aparece <strong>“Nome do produto: Project1”</strong> e <strong>“Nome do arquivo original: TJprojMain.exe”</strong>.</li>
       <li>A aba <em>Assinaturas Digitais</em> some, mesmo em programas de empresas conhecidas.</li>
       <li>O Windows Defender pode chamá-lo de <code>Worm:Win32/Mofksys</code>.</li>
+      <li>Aparecem <code>explorer.exe</code> e <code>svchost.exe</code> rodando a partir de <code>C:\Windows\Resources</code>, e o Windows Defender fica desligado.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Neshta</h3>
+    <ul>
+      <li>Os programas ficam exatamente <strong>41.472 bytes maiores</strong>.</li>
+      <li>Existe o arquivo <code>C:\Windows\svchost.com</code> (o <code>svchost</code> verdadeiro é <code>.exe</code>, em <code>System32</code>).</li>
+      <li>Todo programa aberto passa antes por esse <code>svchost.com</code>: a “associação” dos <code>.exe</code> foi sequestrada.</li>
+      <li>Infecta inclusive <code>C:\Program Files (x86)</code>: Edge, WebView2 e ferramentas automotivas.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Nitol</h3>
+    <ul>
+      <li>Aparece um <code>lpk.dll</code> <strong>oculto</strong> de 47.104 bytes ao lado de programas. O verdadeiro só existe em <code>System32</code>/<code>SysWOW64</code> e tem 2 a 3 KB.</li>
+      <li>Arquivos <code>hrl*.TMP</code> nas pastas temporárias.</li>
+      <li>Um serviço com nome parecido com o do Windows: <em>“Distribu… Transaction Coordinator Service”</em>.</li>
+      <li>Arquivos <code>.rar</code> e <code>.zip</code> passam a conter um <code>lpk.dll</code>.</li>
     </ul>
   </div>
 </div>
-<div class="box amb"><p><strong>Atenção:</strong> um arquivo pode estar infectado pelos <strong>dois vírus ao mesmo tempo</strong>, um por cima do outro. A ferramenta AntiSynaptics remove todas as camadas.</p></div>
+<div class="box amb"><p><strong>Atenção:</strong> um arquivo pode estar infectado por <strong>vários vírus ao mesmo tempo</strong>, um por cima do outro. Num PC real havia arquivos com 23 camadas alternadas de Synaptics e Mofksys, e ferramentas com Neshta + Synaptics + Neshta. A ferramenta AntiSynaptics remove todas as camadas.</p></div>
 
 <h2 id="danos">2. Que danos podem causar</h2>
 <table>
@@ -93,7 +115,13 @@
   <tr><td><strong>Enfraquecer a segurança do Office</strong></td><td><strong>Sim</strong>: altera o Excel/Word para <strong>liberar todas as macros sem aviso</strong></td><td>Não</td><td>Qualquer planilha maliciosa recebida depois roda sem perguntar.</td></tr>
   <tr><td><strong>Iniciar sozinho com o Windows</strong></td><td>Sim: entrada “Synaptics Pointing Device Driver”</td><td>Sim: entradas de inicialização e tarefas</td><td>O vírus volta mesmo depois de fechar os programas.</td></tr>
   <tr><td><strong>Danificar programas</strong></td><td>Os programas ficam maiores, sem assinatura digital, e podem falhar em atualizações</td><td>Igual</td><td>Atualizações automáticas e licenças podem falhar. O antivírus pode apagar o programa inteiro.</td></tr>
+  <tr><td><strong>Desligar o antivírus</strong></td><td>Não identificado</td><td><strong>Sim</strong>: política que desliga o Defender e <code>Start = 4</code> nos serviços dele</td><td>O PC fica sem proteção e qualquer outra ameaça entra sem aviso.</td></tr>
 </table>
+<p>Os outros dois:</p>
+<ul>
+  <li><strong>Neshta</strong> infecta todos os programas, inclusive os do Windows e as ferramentas automotivas, e faz <strong>todo programa aberto passar por ele</strong>. Programas grandes podem falhar ou perder a assinatura do fabricante.</li>
+  <li><strong>Nitol</strong> transforma o PC num <strong>robô de ataque DDoS</strong>: sob comando de um servidor externo, ele inunda sites de terceiros com requisições. Isso consome a internet da empresa e pode colocar o endereço dela em listas de bloqueio.</li>
+</ul>
 <div class="box red">
   <p><strong>Se o Synaptics esteve num computador:</strong> considere que <strong>tudo o que foi digitado nele pode ter sido capturado</strong>. Depois da limpeza, <strong>troque as senhas</strong> usadas naquele computador, de preferência a partir de outro computador limpo: e-mail, bancos, sistemas da empresa, redes sociais.</p>
 </div>
@@ -107,6 +135,21 @@
   <li><strong>Em segundo plano:</strong> infecta outros <code>.exe</code>, infecta planilhas do Excel, cria <code>autorun.inf</code> em pendrives, registra o teclado, envia e-mails e baixa atualizações.</li>
   <li><strong>Planilhas:</strong> o vírus insere uma <strong>macro</strong> na planilha, que passa a ser <code>.xlsm</code>. Quando alguém abre a planilha e habilita o conteúdo, a macro <strong>baixa o vírus da internet</strong> e infecta aquele computador. Assim ele passa para quem recebe a planilha por e-mail.</li>
 </ol>
+<h3>Variante 2: o mesmo vírus, cifrado</h3>
+<p>Existe uma segunda embalagem do Synaptics, escrita em C++ (versão “Synaptics Pointing Device Driver 1.0.0.4”). Ela guarda um Synaptics completo, <strong>cifrado e comprimido</strong>, numa seção chamada <code>.EBSS</code>. A chave está no próprio arquivo: é o tamanho da seção. O AntiSynaptics decifra essa camada e depois tira o original de dentro do Synaptics, como na variante 1.</p>
+<figure class="diag"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 328" width="100%" height="328" font-family="Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="O programa original fica intacto no centro de cada camada">
+  <text x="24" y="34" font-size="15" font-weight="600" fill="#1f1f1f">O programa original fica intacto no centro de cada camada</text>
+  <rect x="24" y="56" width="712" height="248" rx="8" fill="none" stroke="#9a9a8f" stroke-width="1.25"/>
+  <text x="40" y="80" font-weight="600" fill="#1f1f1f">Variante 2: crypter em C++ (seção .EBSS)</text>
+  <text x="40" y="100" font-size="11.5" fill="#5f5f5f">Desfazer: XOR com rand() do MSVC (semente = tamanho da seção), depois zlib</text>
+  <rect x="56" y="120" width="648" height="168" rx="8" fill="none" stroke="#9a9a8f" stroke-width="1.25"/>
+  <text x="72" y="144" font-weight="600" fill="#1f1f1f">Variante 1: worm Delphi "Synaptics"</text>
+  <text x="72" y="164" font-size="11.5" fill="#5f5f5f">Desfazer: ler o recurso RCDATA EXERESX, que guarda o programa inteiro</text>
+  <rect x="88" y="184" width="584" height="88" rx="8" fill="#2f6fd6" fill-opacity="0.12" stroke="#2f6fd6" stroke-width="2"/>
+  <text x="104" y="210" font-weight="600" fill="#1f1f1f">Programa original</text>
+  <text x="104" y="232" font-size="11.5" fill="#1f1f1f">Recuperado byte a byte: mesmo SHA256 e assinatura digital válida</text>
+  <text x="104" y="252" font-size="11.5" fill="#1f1f1f">Se houver outra camada por dentro, a ferramenta repete (até 4 no disco D:)</text>
+</svg></figure>
 
 <h2 id="mofksys">4. Mofksys: como funciona</h2>
 <p>Programa escrito em Visual Basic 6. A Microsoft o classifica como <em>worm</em>: um vírus que se espalha sozinho.</p>
@@ -115,9 +158,74 @@
   <li><strong>Quando alguém abre o programa:</strong> a “capa” roda primeiro, separa o original, executa-o e continua ativa procurando outros programas para infectar.</li>
   <li><strong>Outras capacidades encontradas na amostra:</strong> pede privilégios elevados de depuração (<code>SeDebugPrivilege</code>), mexe no registro do Windows, acessa a internet e tem estruturas de comando remoto (<code>&lt;Update&gt;</code>, <code>&lt;xCommand&gt;</code>, <code>&lt;Download&gt;</code>).</li>
 </ol>
-<p class="nota">Publicações de segurança sobre essa família descrevem cópias do vírus em <code>C:\Windows\Resources</code> (por exemplo <code>icsys.icn.exe</code>, <code>explorer.exe</code>, <code>spoolsv.exe</code>, <code>svchost.exe</code>). Os nomes imitam arquivos do Windows, mas não ficam na pasta original deles. A ferramenta verifica esses locais.</p>
+<h3>Como ele se instala no computador</h3>
+<p>Observado ao vivo numa máquina infectada:</p>
+<ul>
+  <li><strong>Processos disfarçados:</strong> <code>C:\Windows\Resources\Themes\explorer.exe</code> e <code>C:\Windows\Resources\svchost.exe</code>. Os nomes imitam o Windows, mas o Windows não tem nenhum executável nessa pasta. Publicações de segurança citam também <code>icsys.icn.exe</code> e <code>spoolsv.exe</code>.</li>
+  <li><strong>Um vigia o outro (watchdog):</strong> se um processo é finalizado, o outro o reabre, e a exclusão dá “Acesso negado”. Por isso o AntiSynaptics primeiro <strong>bloqueia a execução</strong> desses arquivos pelas permissões do Windows, depois finaliza os dois, assume a posse dos arquivos e os coloca na quarentena.</li>
+  <li><strong>Inicialização:</strong> entradas <code>Run</code>/<code>RunOnce</code>, serviços e tarefas agendadas apontando para <code>Windows\Resources</code>.</li>
+  <li><strong>Desliga o Windows Defender:</strong> cria a política <code>HKLM\SOFTWARE\Policies\Microsoft\Windows Defender</code> (<code>DisableAntiSpyware</code> e semelhantes) e muda para <code>Start = 4</code> (desativado) os serviços <code>WinDefend</code>, <code>SecurityHealthService</code> e <code>wscsvc</code>.</li>
+  <li><strong>Reabertura por serviços de terceiros:</strong> quando ele infecta um programa que é aberto por um serviço (por exemplo o <code>DXPSvc</code>, que abre o <code>Bosch\DXP\DXP.exe</code>, ou o GM MDI), o próprio serviço reabre o vírus. A ferramenta para esses serviços durante a limpeza e os religa no fim, se o programa ficou limpo.</li>
+</ul>
+<div class="box amb"><p><strong>Caso real:</strong> um <code>MDI_Transceiver_FC EN.exe</code> tinha <strong>12 camadas</strong> (Mofksys → Synaptics → Mofksys → …). No fundo não havia programa: só o Mofksys puro. O original já tinha sido perdido meses antes. Nesses casos a única saída é baixar o programa de novo do fabricante.</p></div>
 
-<h2 id="fazer">5. O que fazer se encontrar</h2>
+<h2 id="neshta">5. Neshta: como funciona</h2>
+<p>Vírus de 2005, escrito em Delphi (“Neshta 1.0 Made in Belarus”), com 41.472 bytes. A Microsoft o chama de <code>Virus:Win32/Neshta</code>.</p>
+<ol>
+  <li><strong>Infecção do programa:</strong> o vírus <strong>sobrescreve o início</strong> do programa com o próprio corpo e guarda os bytes originais desse início <strong>no fim do arquivo</strong>. Os primeiros 1.000 desses bytes ficam cifrados.</li>
+  <li><strong>Chave:</strong> a sequência <code>Random(255)</code> do Delphi, cuja semente é o valor no byte 1234 do próprio original, que não é cifrado. O AntiSynaptics decifra e remonta o original byte a byte, com a assinatura do fabricante válida de novo.</li>
+  <li><strong>Sequestro dos programas:</strong> ele se instala como <code>C:\Windows\svchost.com</code> e muda a associação dos <code>.exe</code> para <code>svchost.com "%1" %*</code>. Todo programa aberto passa por ele. <strong>A ordem da limpeza importa:</strong> primeiro corrigir a associação e só depois remover o <code>svchost.com</code>. Na ordem inversa, nenhum programa abre mais.</li>
+  <li><strong>Outros arquivos:</strong> <code>%windir%\directx.sys</code>, <code>%TEMP%\tmp5023.tmp</code> e a pasta <code>%TEMP%\3582-490</code>.</li>
+</ol>
+
+<h2 id="nitol">6. Nitol: como funciona</h2>
+<p>Cavalo de Troia de origem chinesa (<code>DDoS:Win32/Nitol</code>) que transforma o PC num robô de ataque. <strong>Ele não altera os executáveis</strong>, então não há original para recuperar: os arquivos dele vão para a quarentena.</p>
+<ol>
+  <li><strong>Sequestro de DLL:</strong> coloca um <code>lpk.dll</code> falso (47.104 bytes, oculto, de sistema e somente leitura) ao lado dos <code>.exe</code>. Alguns programas carregam o <code>lpk.dll</code> da própria pasta em vez do verdadeiro. O falso repassa as funções ao verdadeiro, então o programa funciona normalmente.</li>
+  <li><strong>Carga:</strong> o <code>lpk.dll</code> falso grava um executável escondido na pasta temporária, como <code>hrlXXXX.TMP</code>, e o executa.</li>
+  <li><strong>Serviço falso:</strong> a carga se instala como o serviço <em>“Distribu… Transaction Coordinator Service”</em>, imitando o serviço legítimo do Windows (“Coordenador de transações distribuídas”).</li>
+  <li><strong>Robô DDoS:</strong> obedece a um servidor de comando e inunda sites de terceiros com requisições.</li>
+  <li><strong>Propagação:</strong> copia o <code>lpk.dll</code> para toda pasta que tem <code>.exe</code>, em todos os discos e pendrives. Com o WinRAR do PC, ele também enfia o <code>lpk.dll</code> dentro de arquivos <code>.rar</code>.</li>
+</ol>
+<figure class="diag"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 308" width="100%" height="308" font-family="Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Cada programa aberto ao lado do lpk.dll falso reativa o ciclo">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#9a9a8f"/>
+    </marker>
+  </defs>
+  <text x="24" y="34" font-size="15" font-weight="600" fill="#1f1f1f">Cada programa aberto ao lado do lpk.dll falso reativa o ciclo</text>
+  <g fill="none" stroke="#9a9a8f" stroke-width="1.25">
+    <path d="M248 104H268" marker-end="url(#seta)"/>
+    <path d="M492 104H512" marker-end="url(#seta)"/>
+    <path d="M624 132V196" marker-end="url(#seta)"/>
+    <path d="M512 224H492" marker-end="url(#seta)"/>
+    <path d="M624 252V284H136V252" marker-end="url(#seta)"/>
+    <path d="M136 196V132" marker-end="url(#seta)"/>
+  </g>
+  <rect x="24" y="76" width="224" height="56" rx="8" fill="#2f6fd6" fill-opacity="0.12" stroke="#2f6fd6" stroke-width="2"/>
+  <text x="136" y="100" text-anchor="middle" font-weight="600" fill="#1f1f1f">lpk.dll falso na pasta</text>
+  <text x="136" y="120" text-anchor="middle" font-size="11.5" fill="#1f1f1f">oculto, de sistema, só leitura</text>
+  <rect x="268" y="76" width="224" height="56" rx="8" fill="none" stroke="#9a9a8f" stroke-width="1.25"/>
+  <text x="380" y="100" text-anchor="middle" font-weight="600" fill="#1f1f1f">Programa .exe é aberto</text>
+  <text x="380" y="120" text-anchor="middle" font-size="11.5" fill="#5f5f5f">carrega o lpk.dll da pasta</text>
+  <rect x="512" y="76" width="224" height="56" rx="8" fill="none" stroke="#9a9a8f" stroke-width="1.25"/>
+  <text x="624" y="100" text-anchor="middle" font-weight="600" fill="#1f1f1f">Carga hrlXXXX.TMP</text>
+  <text x="624" y="120" text-anchor="middle" font-size="11.5" fill="#5f5f5f">gravada no Temp e executada</text>
+  <rect x="512" y="196" width="224" height="56" rx="8" fill="none" stroke="#9a9a8f" stroke-width="1.25"/>
+  <text x="624" y="220" text-anchor="middle" font-weight="600" fill="#1f1f1f">Serviço falso instalado</text>
+  <text x="624" y="240" text-anchor="middle" font-size="11.5" fill="#5f5f5f">nome imita serviço do Windows</text>
+  <rect x="268" y="196" width="224" height="56" rx="8" fill="none" stroke="#9a9a8f" stroke-width="1.25"/>
+  <text x="380" y="220" text-anchor="middle" font-weight="600" fill="#1f1f1f">Robô DDoS</text>
+  <text x="380" y="240" text-anchor="middle" font-size="11.5" fill="#5f5f5f">ataca sites a mando do servidor</text>
+  <rect x="24" y="196" width="224" height="56" rx="8" fill="none" stroke="#9a9a8f" stroke-width="1.25"/>
+  <text x="136" y="220" text-anchor="middle" font-weight="600" fill="#1f1f1f">Propagação</text>
+  <text x="136" y="240" text-anchor="middle" font-size="11.5" fill="#5f5f5f">copia lpk.dll em pastas e .rar</text>
+  <text x="380" y="276" text-anchor="middle" font-size="11.5" fill="#5f5f5f">ao mesmo tempo</text>
+  <text x="144" y="168" font-size="11.5" fill="#5f5f5f">nova pasta infectada</text>
+</svg></figure>
+<p>Apagar só o serviço não basta: enquanto houver um <code>lpk.dll</code> falso ao lado de um programa, o ciclo recomeça. O perigo é maior em Windows XP e 7.</p>
+
+<h2 id="fazer">7. O que fazer se encontrar</h2>
 <div class="box grn">
   <ol>
     <li><strong>Não abra mais</strong> programas desse computador e <strong>não copie</strong> arquivos dele para outros computadores ou pendrives.</li>
@@ -135,17 +243,17 @@
   </ol>
 </div>
 
-<h2 id="prevencao">6. Como evitar</h2>
+<h2 id="prevencao">8. Como evitar</h2>
 <ul>
   <li>Baixe programas <strong>somente do site oficial do fabricante</strong>. Não reaproveite instaladores copiados de outro PC ou pendrive.</li>
   <li>Antes de executar um programa, veja em <em>Propriedades → Assinaturas Digitais</em> se ele é assinado pelo fabricante. Programas de empresas conhecidas sem assinatura são suspeitos.</li>
   <li><strong>Nunca clique em “Habilitar conteúdo”</strong> em planilhas recebidas, a menos que você saiba exatamente por que ela tem macros.</li>
-  <li>Mantenha o <strong>Windows Defender ativo e atualizado</strong>. Ele já reconhece os dois vírus.</li>
+  <li>Mantenha o <strong>Windows Defender ativo e atualizado</strong>. Ele já reconhece os quatro vírus.</li>
   <li>Desative a execução automática de pendrives e verifique-os antes de usar.</li>
   <li>Use contas de usuário <strong>sem privilégio de administrador</strong> no dia a dia.</li>
 </ul>
 
-<h2 id="tecnico">7. Anexo técnico (para a equipe de TI)</h2>
+<h2 id="tecnico">9. Anexo técnico (para a equipe de TI)</h2>
 
 <h3>Amostras analisadas</h3>
 <table>
@@ -159,10 +267,12 @@
 
 <h3>Estrutura da infecção</h3>
 <table>
-  <tr><th></th><th>Synaptics</th><th>Mofksys</th></tr>
-  <tr><td>Onde está o original</td><td>Recurso RCDATA <code>EXERESX</code> (sem criptografia)</td><td>Logo depois do stub VB6 e de um bloco de configuração criptografado</td></tr>
-  <tr><td>Como identificar</td><td>Recursos RCDATA <code>EXERESX</code> + <code>EXEVSNX</code> / <code>XLSM</code> / <code>KBHKS</code>; <code>DESCRIPTION</code> = “Synaptics Pointing Device Driver”</td><td>Importa <code>MSVBVM60.DLL</code> e tem <code>TJprojMain</code> nas informações de versão</td></tr>
-  <tr><td>Tamanho do original</td><td>Tamanho do recurso <code>EXERESX</code></td><td>Trailer de 25 bytes: <code>uint32</code> com o tamanho + marcador</td></tr>
+  <tr><th></th><th>Onde está o original</th><th>Como identificar</th><th>Tamanho do original</th></tr>
+  <tr><td>Synaptics V1</td><td>Recurso RCDATA <code>EXERESX</code> (sem criptografia)</td><td>Recursos RCDATA <code>EXERESX</code> + <code>EXEVSNX</code> / <code>XLSM</code> / <code>KBHKS</code>; <code>DESCRIPTION</code> = “Synaptics Pointing Device Driver”</td><td>Tamanho do recurso <code>EXERESX</code></td></tr>
+  <tr><td>Synaptics V2</td><td>Um V1 inteiro na seção <code>.EBSS</code>: XOR com <code>rand()</code> do MSVC (semente = tamanho da seção) + zlib</td><td>Seção <code>.EBSS</code> que, decifrada, começa com um cabeçalho zlib</td><td>DWORD em <code>0x124</code>; o V1 começa em <code>0x128 + [0x100] + [0x120]</code></td></tr>
+  <tr><td>Mofksys</td><td>Logo depois do stub VB6 e de ~15 KB de dados cifrados do worm</td><td>Importa <code>MSVBVM60.DLL</code> e tem <code>TJprojMain</code> nas informações de versão</td><td>Trailer de 25 bytes: <code>uint32</code> com o tamanho + 21 bytes de marcador (começa com <code>10 0E</code>). Tamanho 0 = Mofksys puro</td></tr>
+  <tr><td>Neshta</td><td>Início deslocado para o fim do arquivo; 1.000 bytes cifrados</td><td>PE cujas seções terminam em 41.472 bytes, com o texto “Neshta”</td><td>Tamanho do arquivo − 41.472</td></tr>
+  <tr><td>Nitol</td><td>Não há: não infecta programas</td><td><code>lpk.dll</code> (DLL) que exporta <code>LpkInitialize</code>/<code>LpkTabbedTextOut</code>, com comandos do WinRAR e um segundo executável embutido; carga com o serviço falso e a requisição <code>GET ^&amp;&amp;%$%$^%$#^&amp;**</code></td><td>—</td></tr>
 </table>
 
 <h3>Indicadores de comprometimento — Synaptics</h3>
@@ -177,24 +287,45 @@
 <ul>
   <li>Arquivos <code>.exe</code> com “Nome do arquivo original” <code>TJprojMain.exe</code> e produto <code>Project1</code>.</li>
   <li>Executáveis em <code>%windir%\Resources\</code> e <code>%windir%\Resources\Themes\</code>, onde o Windows não tem nenhum executável.</li>
+  <li>Registro: <code>Run</code>/<code>RunOnce</code>, serviço ou tarefa apontando para <code>Windows\Resources</code>; política <code>Disable…</code> em <code>HKLM\SOFTWARE\Policies\Microsoft\Windows Defender</code>; <code>Start = 4</code> em <code>WinDefend</code>, <code>wscsvc</code> e <code>SecurityHealthService</code>.</li>
   <li>Detecção do Windows Defender: <code>Worm:Win32/Mofksys.RND!MTB</code>.</li>
+  <li>SHA-256 do Mofksys puro (núcleo de 138.448 bytes encontrado no fundo de 12 camadas): <code>5de6c571f58bd190acbca32bb31dd28a73137fa2e9106a86ff9b3044dba5860a</code>.</li>
+</ul>
+
+<h3>Indicadores de comprometimento — Neshta</h3>
+<ul>
+  <li>Arquivos: <code>%windir%\svchost.com</code> (SHA-256 <code>014a90f463d8b8d95ddb559bd6c18858a45d759e1c5c0ef0a6090ed1be93668c</code>), <code>%windir%\directx.sys</code>, <code>%TEMP%\tmp5023.tmp</code>, <code>%TEMP%\3582-490\</code>.</li>
+  <li>Registro: <code>exefile\shell\open\command</code> = <code>svchost.com "%1" %*</code>.</li>
+</ul>
+
+<h3>Indicadores de comprometimento — Nitol</h3>
+<ul>
+  <li><code>lpk.dll</code> de 47.104 bytes, oculto + sistema + somente leitura, fora de <code>C:\Windows</code>. SHA-256: <code>66975b087f8c67ca6fb9c06675800901dc8c2b38b90d59307656cce592e667cf</code>.</li>
+  <li><code>hrl*.TMP</code> nas pastas <code>Temp</code>; serviço “Distribu… Transaction Coordinator Service” com um <code>.exe</code> de 6 letras aleatórias.</li>
+  <li><code>lpk.dll</code> dentro de <code>.rar</code> ou <code>.zip</code>.</li>
+  <li>Detecção do Windows Defender: <code>DDoS:Win32/Nitol</code>. O servidor de comando não foi identificado.</li>
 </ul>
 
 <h3>O que o AntiSynaptics faz</h3>
 <ol>
   <li><strong>Autoverificação:</strong> recusa-se a rodar se a própria cópia, ou o programa que a abriu, estiver infectado. Também recusa se tiver sido iniciado como <code>._cache_</code>. Mostra o próprio SHA-256 e avisa se a mídia aceita gravação.</li>
-  <li><strong>Processos:</strong> finaliza processos de executáveis infectados e do <code>Synaptics.exe</code>.</li>
+  <li><strong>Contenção:</strong> para os serviços que reabrem programas infectados (religados no fim) e desarma o watchdog do Mofksys: bloqueia a execução pela ACL, finaliza os processos e assume a posse dos arquivos.</li>
+  <li><strong>Processos:</strong> finaliza processos de executáveis infectados e dos vírus.</li>
   <li><strong>Persistência:</strong>
     <ul>
-      <li>remove entradas Run/RunOnce, Winlogon e tarefas agendadas que apontam para os vírus;</li>
-      <li>restaura <code>VBAWarnings</code> para o padrão (2).</li>
+      <li>remove entradas Run/RunOnce, Winlogon, serviços e tarefas agendadas que apontam para os vírus, inclusive o serviço falso do Nitol;</li>
+      <li>corrige a associação dos <code>.exe</code> sequestrada pelo Neshta;</li>
+      <li>desfaz a sabotagem do Defender (só os valores que desligam a proteção, e <code>Start</code> de volta ao padrão);</li>
+      <li>restaura <code>VBAWarnings</code> (2) e <code>AccessVBOM</code> (0) no Office.</li>
     </ul>
   </li>
-  <li><strong>Arquivos dos vírus:</strong> move para quarentena a pasta <code>Synaptics</code>, os <code>~$cache1</code> e os executáveis em <code>%windir%\Resources</code>.</li>
+  <li><strong>Arquivos dos vírus:</strong> move para quarentena a pasta <code>Synaptics</code>, os <code>~$cache1</code>, os executáveis em <code>%windir%\Resources</code>, o <code>svchost.com</code> e os arquivos do Neshta, e os <code>hrl*.TMP</code> do Nitol.</li>
   <li><strong>Varredura</strong> dos discos e pendrives:
     <ul>
       <li>recorta o original de cada <code>.exe</code> infectado, camada por camada, e o devolve ao lugar;</li>
       <li>remove a macro das planilhas e as devolve como <code>.xlsx</code>;</li>
+      <li>põe na quarentena os <code>lpk.dll</code> falsos do Nitol e os tira de dentro de <code>.zip</code> e <code>.rar</code> (o <code>.rar</code> exige o WinRAR instalado);</li>
+      <li>planilhas <code>.xls</code> antigas com a macro são só apontadas: abra com as macros desativadas e salve como <code>.xlsx</code>;</li>
       <li>refaz os arquivos <code>.zip</code> em memória com os originais regenerados, inclusive zip dentro de zip. O zip nunca é apagado: se não puder ser limpo, é renomeado com o aviso <code>[CUIDADO - CONTEM VIRUS - use o AntiSynaptics]</code>;</li>
       <li>trata os <code>._cache_</code> e remove <code>autorun.inf</code> maliciosos.</li>
     </ul>
@@ -207,7 +338,7 @@
   <li>com uma cópia inerte (<code>.vir</code>) de cada arquivo infectado em <code>C:\AntiSynaptics\Quarentena\</code>.</li>
 </ul>
 
-<p class="nota">Este documento descreve o que foi observado nas duas amostras analisadas. Variantes destes vírus podem ter comportamentos adicionais. Itens marcados como “provável” ou atribuídos a publicações de segurança não foram confirmados na amostra.</p>
+<p class="nota">Este documento descreve o que foi observado nas amostras analisadas. Variantes destes vírus podem ter comportamentos adicionais. Itens marcados como “provável” ou atribuídos a publicações de segurança não foram confirmados na amostra.</p>
 
 </main>
 </body>

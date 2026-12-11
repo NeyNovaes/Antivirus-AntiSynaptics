@@ -19,6 +19,26 @@ namespace AntiSynaptics
             Encoding.ASCII.GetBytes("Synaptics.rar")
         };
 
+        // Outras marcas da macro (planilha "Sayfa1", links do Dropbox...): basta encontrar 2.
+        static readonly byte[][] SigMacroFraca = {
+            Encoding.ASCII.GetBytes("Sayfa1"), Encoding.ASCII.GetBytes("$cache1"), Encoding.ASCII.GetBytes("0BxsMXGf"),
+            Encoding.ASCII.GetBytes("Dropbox - Error"), Encoding.ASCII.GetBytes("ALLUSERSPROFILE")
+        };
+
+        static string MarcaMacro(byte[] d)
+        {
+            foreach (byte[] sig in SigMacro)
+                if (IndexOf(d, d.Length, sig, 0) >= 0) return Encoding.ASCII.GetString(sig);
+            int fracas = 0;
+            foreach (byte[] sig in SigMacroFraca)
+                if (IndexOf(d, d.Length, sig, 0) >= 0) fracas++;
+            return fracas >= 2 ? fracas + " marcas da macro (Sayfa1/~$cache1/Dropbox)" : null;
+        }
+
+        // .xls (formato binario antigo, OLE): so deteccao. Nao ha como tirar a macro com seguranca
+        // sem o Excel: o usuario abre com macros desativadas e salva como .xlsx.
+        public const string FamiliaXls = "Synaptics-Excel-XLS";
+
         static bool EhParteVba(string nome)
         {
             string f = nome.Replace('\\', '/').ToLowerInvariant();
@@ -42,7 +62,21 @@ namespace AntiSynaptics
             {
                 {
                     byte[] cab = new byte[4];
-                    if (LerTudo(fs, cab, 4) < 4 || cab[0] != 0x50 || cab[1] != 0x4B) { r.Tipo = TipoArquivo.Limpo; return r; }
+                    if (LerTudo(fs, cab, 4) < 4) { r.Tipo = TipoArquivo.Limpo; return r; }
+                    if (cab[0] == 0xD0 && cab[1] == 0xCF && cab[2] == 0x11 && cab[3] == 0xE0)
+                    {
+                        if (fs.Length > 64L * 1024 * 1024) { r.Tipo = TipoArquivo.Limpo; return r; }
+                        byte[] tudo = new byte[fs.Length];
+                        fs.Position = 0;
+                        LerTudo(fs, tudo, tudo.Length);
+                        string m = MarcaMacro(tudo);
+                        if (m == null) { r.Tipo = TipoArquivo.Limpo; return r; }
+                        r.Tipo = TipoArquivo.Infectado;
+                        r.Familia = FamiliaXls;
+                        r.Detalhe = "macro do Synaptics em planilha .xls (" + m + ")";
+                        return r;
+                    }
+                    if (cab[0] != 0x50 || cab[1] != 0x4B) { r.Tipo = TipoArquivo.Limpo; return r; }
                     if (!ZipCompleto(fs)) { r.Tipo = TipoArquivo.Ignorado; r.Detalhe = "planilha incompleta ou corrompida"; return r; }
                     fs.Position = 0;
                     using (ZipArchive z = new ZipArchive(fs, ZipArchiveMode.Read, true))
@@ -54,14 +88,14 @@ namespace AntiSynaptics
                             MemoryStream m = new MemoryStream();
                             using (Stream s = e.Open()) s.CopyTo(m);
                             byte[] d = m.ToArray();
-                            foreach (byte[] sig in SigMacro)
-                                if (IndexOf(d, d.Length, sig, 0) >= 0)
-                                {
-                                    r.Tipo = TipoArquivo.Infectado;
-                                    r.Familia = "Synaptics-Excel";
-                                    r.Detalhe = "macro do Synaptics em " + e.FullName;
-                                    return r;
-                                }
+                            string marca = MarcaMacro(d);
+                            if (marca != null)
+                            {
+                                r.Tipo = TipoArquivo.Infectado;
+                                r.Familia = "Synaptics-Excel";
+                                r.Detalhe = "macro do Synaptics em " + e.FullName + " (" + marca + ")";
+                                return r;
+                            }
                         }
                     }
                 }
