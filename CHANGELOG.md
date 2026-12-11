@@ -10,6 +10,7 @@
 
 - [docs/ROADMAP.md](docs/ROADMAP.md): plano de evolução guiado por casos reais, com o processo para tratar um caso novo.
 - Roadmap: o `Cloxer` visto num PC atendido era falso positivo (dump do `ntdll.dll` feito com o Scylla; código idêntico ao original da Microsoft depois de corrigir a relocação).
+- Roadmap: plano para a opção [3] recuperar também da quarentena de Avast, AVG, Kaspersky, Malwarebytes, ESET, McAfee, Bitdefender e Norton (locais, formatos, abordagem e cuidados).
 
 ## 3.5.0 — 2026-12-11
 
